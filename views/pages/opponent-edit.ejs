@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <%- include('../partials/head') %>
+  <style>
+    body { background: var(--bg); }
+    .layout { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .content {
+      flex: 1;
+      padding: 28px 24px;
+      max-width: 560px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Section header */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dark);
+    }
+
+    /* Form box */
+    .form-box {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-top: none;
+      padding: 24px;
+    }
+
+    .form-group { margin-bottom: 18px; }
+
+    .form-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--mid);
+      margin-bottom: 7px;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      color: var(--charcoal);
+      outline: none;
+      transition: border-color var(--transition);
+    }
+
+    .field-input::placeholder { color: var(--light-gray); }
+    .field-input:focus { border-color: var(--charcoal); background: var(--white); }
+
+    /* File input area */
+    .file-upload-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .file-input-wrap {
+      flex: 1;
+      height: 38px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      overflow: hidden;
+      transition: border-color var(--transition);
+    }
+
+    .file-input-wrap:focus-within { border-color: var(--charcoal); }
+
+    .file-input-wrap input[type="file"] {
+      width: 100%;
+      font-size: 12px;
+      color: var(--mid);
+      background: transparent;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Avatar preview */
+    .avatar-preview {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .avatar-placeholder {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--mid);
+      flex-shrink: 0;
+    }
+
+    .current-photo-note {
+      font-size: 11px;
+      color: var(--light-gray);
+      margin-top: 6px;
+    }
+
+    /* Form actions */
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-save {
+      height: 38px;
+      padding: 0 20px;
+      background: var(--charcoal);
+      color: var(--white);
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+
+    .btn-save:hover { background: var(--dark); }
+
+    .btn-cancel {
+      height: 38px;
+      padding: 0 16px;
+      border: 1px solid var(--border);
+      background: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--mid);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      transition: border-color var(--transition), color var(--transition);
+    }
+
+    .btn-cancel:hover { border-color: var(--charcoal); color: var(--charcoal); }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <%- include('../partials/navbar', { activePage: 'opponents' }) %>
+
+  <main class="content">
+
+    <div class="section-header">
+      <span class="section-title">Editar Oponente</span>
+    </div>
+
+    <div class="form-box">
+      <form
+        action="/opponents/<%= opponent.id %>"
+        method="POST"
+        enctype="multipart/form-data"
+        id="form-edit-opponent"
+      >
+
+        <!-- Nome -->
+        <div class="form-group">
+          <label class="form-label" for="edit-name">Nome *</label>
+          <input
+            class="field-input"
+            type="text"
+            name="name"
+            id="edit-name"
+            value="<%= opponent.name %>"
+            required
+          />
+        </div>
+
+        <!-- Foto -->
+        <div class="form-group">
+          <label class="form-label">Foto</label>
+          <div class="file-upload-row">
+
+            <!-- Preview do avatar -->
+            <% if (opponent.photo) { %>
+              <img
+                src="<%= opponent.photo %>"
+                alt="<%= opponent.name %>"
+                class="avatar-preview"
+                id="avatar-preview"
+                onerror="this.style.display='none';document.getElementById('avatar-placeholder').style.display='flex';"
+              />
+              <div class="avatar-placeholder" id="avatar-placeholder" style="display:none;">
+                <%= opponent.name.charAt(0).toUpperCase() %>
+              </div>
+            <% } else { %>
+              <img src="" alt="" class="avatar-preview" id="avatar-preview" style="display:none;" />
+              <div class="avatar-placeholder" id="avatar-placeholder">
+                <%= opponent.name.charAt(0).toUpperCase() %>
+              </div>
+            <% } %>
+
+            <!-- Input de arquivo -->
+            <div class="file-input-wrap">
+              <input
+                type="file"
+                name="photo"
+                accept="image/*"
+                id="edit-photo"
+                onchange="previewFile(this)"
+              />
+            </div>
+          </div>
+
+          <% if (opponent.photo) { %>
+            <p class="current-photo-note">Foto atual salva. Selecione um novo arquivo para substituir.</p>
+          <% } else { %>
+            <p class="current-photo-note">Nenhuma foto cadastrada.</p>
+          <% } %>
+        </div>
+
+        <!-- Academia -->
+        <div class="form-group">
+          <label class="form-label" for="edit-academy">Academia / Clube</label>
+          <input
+            class="field-input"
+            type="text"
+            name="academy"
+            id="edit-academy"
+            value="<%= opponent.academy || '' %>"
+            placeholder="Ex: Alliance, Gracie Barra..."
+          />
+        </div>
+
+        <!-- Ações -->
+        <div class="form-actions">
+          <button type="submit" class="btn-save" id="btn-save-opponent">Salvar</button>
+          <a href="/opponents" class="btn-cancel" id="btn-cancel-edit">Cancelar</a>
+        </div>
+
+      </form>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  // Preview local antes do upload
+  function previewFile(input) {
+    const img = document.getElementById('avatar-preview');
+    const ph  = document.getElementById('avatar-placeholder');
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        img.src = e.target.result;
+        img.style.display = 'block';
+        ph.style.display  = 'none';
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+</script>
+
+</body>
+</html>

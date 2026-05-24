@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <%- include('../partials/head') %>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { background: var(--bg); }
+    .layout { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .content {
+      flex: 1;
+      padding: 28px 24px;
+      max-width: 1060px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── Section header ──────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dark);
+    }
+
+    /* ── Add form ─────────────────────────────────────────── */
+    .add-form-box {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-top: none;
+      padding: 16px;
+    }
+
+    .add-form-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field-input {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      color: var(--charcoal);
+      outline: none;
+      transition: border-color var(--transition);
+      width: 100%;
+    }
+
+    .field-input::placeholder { color: var(--light-gray); }
+    .field-input:focus { border-color: var(--charcoal); background: var(--white); }
+
+    .f-name { flex: 2; min-width: 160px; }
+    .f-date { flex: 1; min-width: 130px; }
+
+    .field-file {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      color: var(--mid);
+      cursor: pointer;
+      flex: 1.2;
+      min-width: 130px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .field-file input[type="file"] {
+      width: 100%;
+      font-size: 12px;
+      color: var(--mid);
+      background: transparent;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-submit {
+      height: 36px;
+      padding: 0 18px;
+      background: var(--charcoal);
+      color: var(--white);
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background var(--transition);
+    }
+
+    .btn-submit:hover { background: var(--dark); }
+
+    /* ── City Autocomplete ───────────────────────────────── */
+    .city-autocomplete {
+      position: relative;
+      flex: 2;
+      min-width: 160px;
+    }
+
+    .city-autocomplete .field-input {
+      height: 36px;
+    }
+
+    .city-suggestions {
+      position: absolute;
+      top: 36px;
+      left: 0; right: 0;
+      z-index: 1000;
+      background: var(--white);
+      border: 1px solid var(--charcoal);
+      border-top: none;
+      display: none;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .city-suggestion-item {
+      padding: 8px 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      color: var(--charcoal);
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background var(--transition);
+    }
+
+    .city-suggestion-item:last-child { border-bottom: none; }
+    .city-suggestion-item:hover { background: var(--bg-alt); }
+
+    .city-suggestion-item strong {
+      color: var(--dark);
+      font-weight: 700;
+    }
+
+    .city-suggestions-empty {
+      padding: 8px 12px;
+      font-size: 11px;
+      color: var(--light-gray);
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Error banner */
+    .error-banner {
+      padding: 10px 16px;
+      background: #fff0f0;
+      border: 1px solid #f5c6c6;
+      border-top: none;
+      font-size: 12px;
+      color: #c0392b;
+    }
+
+    /* ── Championship list (scrollável) ──────────────────── */
+    .championship-list {
+      border: 1px solid var(--border);
+      border-top: none;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .championship-list.has-items {
+      border-top: 2px solid var(--charcoal);
+    }
+
+    /* Header sticky dentro do scroll */
+    .list-cols {
+      display: flex;
+      align-items: center;
+      background: var(--bg-alt);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    .col-ph { width: 56px; flex-shrink: 0; border-right: 1px solid var(--border); padding: 7px 0; }
+    .col-label {
+      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--mid);
+      padding: 7px 16px; flex: 1;
+    }
+    .col-label-date {
+      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--mid);
+      padding: 7px 16px;
+      width: 140px; flex-shrink: 0;
+      border-left: 1px solid var(--border);
+    }
+    .col-label-actions {
+      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--mid);
+      padding: 7px 12px;
+      border-left: 1px solid var(--border);
+      width: 160px; text-align: center; flex-shrink: 0;
+    }
+
+    /* Row */
+    .champ-row {
+      display: flex;
+      align-items: stretch;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      transition: background var(--transition);
+    }
+
+    .champ-row:last-child { border-bottom: none; }
+    .champ-row:hover { background: #fafafa; }
+
+    /* Foto */
+    .cr-photo {
+      width: 56px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid var(--border);
+      align-self: stretch;
+    }
+
+    .cr-avatar {
+      width: 34px; height: 34px;
+      border-radius: 4px; object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .cr-avatar-placeholder {
+      width: 34px; height: 34px;
+      border-radius: 4px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: var(--mid);
+    }
+
+    /* Info */
+    .cr-info { flex: 1; padding: 12px 16px; }
+
+    .cr-name { font-size: 13px; font-weight: 700; color: var(--charcoal); }
+    .cr-city { font-size: 11px; font-weight: 400; color: var(--gold); margin-top: 2px; }
+    .cr-city-empty { color: var(--light-gray); }
+
+    /* Data */
+    .cr-date {
+      padding: 12px 16px;
+      border-left: 1px solid var(--border);
+      width: 140px; flex-shrink: 0;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+
+    .cr-date-val { font-size: 12px; font-weight: 700; color: var(--charcoal); }
+    .cr-date-empty { color: var(--light-gray); font-size: 11px; }
+
+    /* Ações */
+    .cr-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-left: 1px solid var(--border);
+      align-self: stretch;
+      flex-shrink: 0;
+      width: 160px;
+      justify-content: center;
+    }
+
+    .btn-action {
+      height: 28px; padding: 0 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.5px; text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: none; cursor: pointer;
+      text-decoration: none;
+      display: inline-flex; align-items: center;
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+    }
+
+    .btn-edit { color: var(--dark); }
+    .btn-edit:hover { border-color: var(--charcoal); background: var(--bg); color: var(--charcoal); }
+    .btn-delete { color: #c0392b; border-color: #f5c6c6; }
+    .btn-delete:hover { background: #fff0f0; border-color: #c0392b; }
+
+    .empty-row { background: var(--white); padding: 44px 24px; text-align: center; }
+    .empty-row p { font-size: 13px; color: var(--light-gray); }
+
+    /* ── Mapa-múndi ───────────────────────────────────────── */
+    .world-map-wrap {
+      margin-top: 24px;
+    }
+
+    #world-map {
+      height: 440px;
+      border: 1px solid var(--border);
+      border-top: none;
+    }
+
+    /* Pins customizados IDV */
+    .champ-pin {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
+      cursor: pointer;
+    }
+
+    .champ-pin-body {
+      width: 28px;
+      height: 28px;
+      background: #1a1a1a;
+      border: 2.5px solid #c9a84c;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      color: #c9a84c;
+      letter-spacing: 0;
+    }
+
+    .champ-pin-tail {
+      width: 0; height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 9px solid #c9a84c;
+      margin-top: -1px;
+    }
+
+    /* Popup do mapa */
+    .leaflet-popup-content-wrapper {
+      border-radius: 0 !important;
+      border: 1px solid var(--charcoal) !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+    }
+
+    .leaflet-popup-content {
+      margin: 0 !important;
+    }
+
+    .leaflet-popup-tip-container { display: none; }
+
+    .map-popup {
+      padding: 10px 14px;
+      min-width: 140px;
+    }
+
+    .mp-name {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+
+    .mp-city {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      color: #c9a84c;
+      margin-top: 2px;
+    }
+
+    .mp-date {
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      color: #5e5e5e;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid #dcdcdc;
+    }
+
+    /* Scrollbar sutil na lista */
+    .championship-list::-webkit-scrollbar { width: 4px; }
+    .championship-list::-webkit-scrollbar-track { background: var(--bg-alt); }
+    .championship-list::-webkit-scrollbar-thumb { background: var(--border); }
+    .championship-list::-webkit-scrollbar-thumb:hover { background: var(--mid); }
+
+    @media (max-width: 768px) {
+      .content { padding: 0; }
+      .add-form-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <%- include('../partials/navbar', { activePage: 'championships' }) %>
+
+  <main class="content">
+
+    <!-- ── Add form ──────────────────────────────────────── -->
+    <div class="section-header">
+      <span class="section-title">Adicionar Campeonato</span>
+    </div>
+
+    <% if (error) { %>
+      <div class="error-banner"><%= error %></div>
+    <% } %>
+
+    <div class="add-form-box">
+      <form action="/championships" method="POST" enctype="multipart/form-data" id="form-add-champ">
+        <div class="add-form-row">
+
+          <input class="field-input f-name" type="text" name="name"
+            placeholder="Nome do campeonato *" required id="add-champ-name" />
+
+          <!-- City autocomplete -->
+          <div class="city-autocomplete">
+            <input class="field-input" type="text" name="city"
+              id="add-champ-city"
+              placeholder="Cidade / País"
+              oninput="onCityInput(this, 'add-city-suggestions', 'add-lat', 'add-lng')"
+              onblur="hideSuggestionsDelayed('add-city-suggestions')"
+              autocomplete="off" />
+            <div class="city-suggestions" id="add-city-suggestions"></div>
+          </div>
+
+          <input class="field-input f-date" type="date" name="date" id="add-champ-date" />
+
+          <div class="field-file">
+            <input type="file" name="photo" accept="image/*" id="add-champ-photo" />
+          </div>
+
+          <input type="hidden" name="lat" id="add-lat" />
+          <input type="hidden" name="lng" id="add-lng" />
+
+          <button type="submit" class="btn-submit" id="btn-add-champ">Adicionar</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ── Lista (scrollável) ─────────────────────────────── -->
+    <div style="margin-top: 24px;">
+      <div class="section-header">
+        <span class="section-title">
+          Campeonatos
+          <% if (championships.length > 0) { %>(<%= championships.length %>)<% } %>
+        </span>
+      </div>
+
+      <div class="championship-list <%= championships.length > 0 ? 'has-items' : '' %>">
+
+        <% if (championships.length > 0) { %>
+          <!-- Header sticky -->
+          <div class="list-cols">
+            <div class="col-ph"></div>
+            <div class="col-label">Nome / Cidade</div>
+            <div class="col-label-date">Data</div>
+            <div class="col-label-actions">Ações</div>
+          </div>
+        <% } %>
+
+        <% if (championships.length === 0) { %>
+          <div class="empty-row">
+            <p>Nenhum campeonato cadastrado. Adicione acima para começar.</p>
+          </div>
+        <% } else { %>
+          <% championships.forEach(function(ch) { %>
+            <div class="champ-row">
+
+              <!-- Foto -->
+              <div class="cr-photo">
+                <% if (ch.photo) { %>
+                  <img src="<%= ch.photo %>" alt="<%= ch.name %>" class="cr-avatar"
+                    onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+                  <div class="cr-avatar-placeholder" style="display:none;">
+                    <%= ch.name.charAt(0).toUpperCase() %>
+                  </div>
+                <% } else { %>
+                  <div class="cr-avatar-placeholder">
+                    <%= ch.name.charAt(0).toUpperCase() %>
+                  </div>
+                <% } %>
+              </div>
+
+              <!-- Info -->
+              <div class="cr-info">
+                <div class="cr-name"><%= ch.name %></div>
+                <% if (ch.city) { %>
+                  <div class="cr-city"><%= ch.city %></div>
+                <% } else { %>
+                  <div class="cr-city cr-city-empty">Cidade não informada</div>
+                <% } %>
+              </div>
+
+              <!-- Data -->
+              <div class="cr-date">
+                <% if (ch.date) { %>
+                  <div class="cr-date-val">
+                    <%= new Date(ch.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) %>
+                  </div>
+                <% } else { %>
+                  <div class="cr-date-empty">Sem data</div>
+                <% } %>
+              </div>
+
+              <!-- Ações -->
+              <div class="cr-actions">
+                <a href="/championships/<%= ch.id %>/edit" class="btn-action btn-edit" id="btn-edit-<%= ch.id %>">
+                  Editar
+                </a>
+                <form action="/championships/<%= ch.id %>/delete" method="POST" style="display:inline;"
+                  onsubmit="return confirm('Remover <%= ch.name %>?');">
+                  <button type="submit" class="btn-action btn-delete" id="btn-delete-<%= ch.id %>">
+                    Remover
+                  </button>
+                </form>
+              </div>
+
+            </div>
+          <% }); %>
+        <% } %>
+
+      </div>
+    </div>
+
+    <!-- ── Mapa-múndi ─────────────────────────────────────── -->
+    <div class="world-map-wrap">
+      <div class="section-header">
+        <span class="section-title">Mapa de Campeonatos</span>
+        <span style="font-size:10px; color: var(--light-gray); font-weight:500;">
+          <%= championships.filter(c => c.lat && c.lng).length %> localizações marcadas
+        </span>
+      </div>
+      <div id="world-map"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  /* ─── Dados dos campeonatos para o mapa ─────────────────── */
+  const CHAMP_DATA = <%- JSON.stringify(
+    championships
+      .filter(c => c.lat && c.lng)
+      .map(c => ({
+        name:  c.name,
+        city:  c.city || '',
+        lat:   c.lat,
+        lng:   c.lng,
+        date:  c.date || null,
+        photo: c.photo || null,
+      }))
+  ) %>;
+
+  /* ─── Mapa-múndi ─────────────────────────────────────────── */
+  const worldMap = L.map('world-map', {
+    zoomControl: true,
+    minZoom: 2,
+    maxBoundsViscosity: 1.0,
+  }).setView([20, 0], 2);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://openstreetmap.org" target="_blank">OpenStreetMap</a>',
+    noWrap: true,
+  }).addTo(worldMap);
+
+  /* Pin IDV customizado — com foto ou inicial */
+  function createChampIcon(ch) {
+    let bodyHtml;
+    if (ch.photo) {
+      bodyHtml = `<img src="${ch.photo}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;display:block;" />`;
+    } else {
+      bodyHtml = ch.name.charAt(0).toUpperCase();
+    }
+    return L.divIcon({
+      className: '',
+      html: `<div class="champ-pin">
+        <div class="champ-pin-body">${bodyHtml}</div>
+        <div class="champ-pin-tail"></div>
+      </div>`,
+      iconSize:    [28, 37],
+      iconAnchor:  [14, 37],
+      popupAnchor: [0, -39],
+    });
+  }
+
+  CHAMP_DATA.forEach(function(ch) {
+    const dateStr  = ch.date
+      ? new Date(ch.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+      : 'Sem data';
+
+    const popup = `<div class="map-popup">
+      <div class="mp-name">${ch.name}</div>
+      ${ch.city ? `<div class="mp-city">${ch.city}</div>` : ''}
+      <div class="mp-date">${dateStr}</div>
+    </div>`;
+
+    L.marker([ch.lat, ch.lng], { icon: createChampIcon(ch) })
+      .addTo(worldMap)
+      .bindPopup(popup, { maxWidth: 220 });
+  });
+
+  /* Se tiver campeonatos, faz o mapa ajustar o bounds */
+  if (CHAMP_DATA.length > 0) {
+    const bounds = L.latLngBounds(CHAMP_DATA.map(c => [c.lat, c.lng]));
+    worldMap.fitBounds(bounds, { padding: [60, 60], maxZoom: 12 });
+  }
+
+  /* ─── City Autocomplete ──────────────────────────────────── */
+  let suggestionTimer = null;
+
+  function onCityInput(input, suggestionsId, latId, lngId) {
+    const q = input.value.trim();
+    clearTimeout(suggestionTimer);
+    if (q.length < 2) {
+      document.getElementById(suggestionsId).style.display = 'none';
+      return;
+    }
+    suggestionTimer = setTimeout(function() {
+      fetchCitySuggestions(q, input, suggestionsId, latId, lngId);
+    }, 400);
+  }
+
+  async function fetchCitySuggestions(q, input, suggestionsId, latId, lngId) {
+    // Tipos de lugar aceitos — apenas cidades/municípios, sem ruas
+    const CITY_TYPES = new Set([
+      'city', 'town', 'village', 'municipality', 'borough',
+      'suburb', 'quarter', 'hamlet', 'locality', 'administrative',
+    ]);
+
+    try {
+      const url = 'https://nominatim.openstreetmap.org/search?q='
+        + encodeURIComponent(q)
+        + '&format=json&limit=10&addressdetails=1';
+      const res  = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
+      const all  = await res.json();
+
+      // Filtra só places (cidades, vilas, municípios) — remove ruas, edifícios, etc.
+      const data = all.filter(r =>
+        r.class === 'place' && CITY_TYPES.has(r.type)
+        || r.class === 'boundary' && r.type === 'administrative'
+      ).slice(0, 6);
+
+      const container = document.getElementById(suggestionsId);
+
+      if (!data.length) {
+        container.innerHTML = '<div class="city-suggestions-empty">Nenhuma cidade encontrada</div>';
+        container.style.display = 'block';
+        return;
+      }
+
+      container.innerHTML = data.map(function(r) {
+        const parts = r.display_name.split(',');
+        const city  = parts[0].trim();
+        const rest  = parts.slice(1, 3).join(',').trim();
+        const lat   = r.lat;
+        const lon   = r.lon;
+        return `<div class="city-suggestion-item"
+          onmousedown="selectCity(event, '${city.replace(/'/g, "\\'")}', '${r.display_name.replace(/'/g, "\\'")}', ${lat}, ${lon}, '${input.id}', '${suggestionsId}', '${latId}', '${lngId}')">
+          <strong>${city}</strong>${rest ? ' — ' + rest : ''}
+        </div>`;
+      }).join('');
+
+      container.style.display = 'block';
+    } catch(e) {}
+  }
+
+  function selectCity(e, city, fullName, lat, lng, inputId, suggestionsId, latId, lngId) {
+    e.preventDefault();
+    document.getElementById(inputId).value = city;
+    document.getElementById(latId).value   = lat;
+    document.getElementById(lngId).value   = lng;
+    document.getElementById(suggestionsId).style.display = 'none';
+  }
+
+  function hideSuggestionsDelayed(suggestionsId) {
+    setTimeout(function() {
+      const el = document.getElementById(suggestionsId);
+      if (el) el.style.display = 'none';
+    }, 200);
+  }
+</script>
+
+</body>
+</html>

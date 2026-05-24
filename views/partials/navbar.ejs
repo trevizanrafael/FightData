@@ -1,0 +1,51 @@
+<%# views/partials/navbar.ejs — Barra de navegação (pós-login) %>
+<nav class="navbar">
+
+  <!-- Marca -->
+  <a class="navbar-brand" href="/dashboard">
+    <img src="/assets/logo-dark.png" alt="FightData" class="navbar-logo" />
+    <div class="navbar-brand-text">
+      <span class="navbar-name">FightData</span>
+      <span class="navbar-sub">Combat Archive</span>
+    </div>
+  </a>
+
+  <!-- Links de navegação -->
+  <ul class="navbar-links">
+    <li>
+      <a href="/dashboard" class="nav-link <%= typeof activePage !== 'undefined' && activePage === 'dashboard' ? 'active' : '' %>">
+        Dashboard
+      </a>
+    </li>
+    <li>
+      <a href="/fights" class="nav-link <%= typeof activePage !== 'undefined' && activePage === 'fights' ? 'active' : '' %>">
+        Lutas
+      </a>
+    </li>
+    <li>
+      <a href="/opponents" class="nav-link <%= typeof activePage !== 'undefined' && activePage === 'opponents' ? 'active' : '' %>">
+        Oponentes
+      </a>
+    </li>
+    <li>
+      <a href="/championships" class="nav-link <%= typeof activePage !== 'undefined' && activePage === 'championships' ? 'active' : '' %>">
+        Campeonatos
+      </a>
+    </li>
+    <li>
+      <a href="/profile" class="nav-link <%= typeof activePage !== 'undefined' && activePage === 'profile' ? 'active' : '' %>">
+        Perfil
+      </a>
+    </li>
+  </ul>
+
+  <!-- Usuário + logout -->
+  <div class="navbar-user">
+    <% if (user && user.avatar) { %>
+      <img src="<%= user.avatar %>" alt="<%= user.displayName %>" class="navbar-avatar" />
+    <% } %>
+    <span class="navbar-username"><%= user ? user.displayName : '' %></span>
+    <a href="/auth/logout" class="btn-logout" id="btn-logout">Sair</a>
+  </div>
+
+</nav>

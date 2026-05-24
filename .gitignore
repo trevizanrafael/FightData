@@ -1,0 +1,11 @@
+node_modules/
+.env
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+dist/
+
+# Uploads de usuários (fotos de oponentes etc.)
+public/uploads/
+.env.example

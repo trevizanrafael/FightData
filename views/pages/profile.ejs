@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <%- include('../partials/head') %>
+  <style>
+    body { background: var(--bg); }
+    .layout { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .content {
+      flex: 1;
+      padding: 28px 24px;
+      max-width: 640px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── Section header ──────────────────────────────────── */
+    .section-header {
+      display: flex; align-items: center;
+      padding: 10px 16px;
+      background: var(--bg-alt); border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 2px; text-transform: uppercase; color: var(--dark);
+    }
+
+    /* ── Form box ─────────────────────────────────────────── */
+    .form-box {
+      background: var(--white);
+      border: 1px solid var(--border); border-top: none;
+      padding: 24px;
+    }
+
+    /* ── Success / error banner ──────────────────────────── */
+    .banner-saved {
+      padding: 10px 16px;
+      background: #e8f8e8; border: 1px solid #b3ddb3; border-top: none;
+      font-size: 12px; color: #2d7a2d; font-weight: 600;
+    }
+    .banner-error {
+      padding: 10px 16px;
+      background: #fff0f0; border: 1px solid #f5c6c6; border-top: none;
+      font-size: 12px; color: #c0392b;
+    }
+
+    /* ── Form layout ─────────────────────────────────────── */
+    .form-group { margin-bottom: 20px; }
+    .form-group:last-child { margin-bottom: 0; }
+
+    .form-label {
+      display: block;
+      font-size: 9px; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--mid); margin-bottom: 8px;
+    }
+
+    .field-input {
+      width: 100%; height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border); background: var(--bg);
+      font-family: 'Inter', sans-serif; font-size: 13px; color: var(--charcoal);
+      outline: none; transition: border-color var(--transition);
+    }
+    .field-input::placeholder { color: var(--light-gray); }
+    .field-input:focus { border-color: var(--charcoal); background: var(--white); }
+
+    /* ── Avatar section ──────────────────────────────────── */
+    .avatar-section {
+      display: flex; align-items: center; gap: 18px;
+      margin-bottom: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .avatar-preview-wrap { position: relative; flex-shrink: 0; }
+
+    .avatar-preview {
+      width: 76px; height: 76px;
+      border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--border);
+      display: block;
+    }
+
+    .avatar-ph {
+      width: 76px; height: 76px;
+      border-radius: 50%; background: var(--bg-alt);
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 800; color: var(--mid);
+    }
+
+    .avatar-info { flex: 1; }
+
+    .avatar-info-name {
+      font-size: 15px; font-weight: 700; color: var(--charcoal);
+      margin-bottom: 4px;
+    }
+
+    .avatar-info-email { font-size: 11px; color: var(--mid); margin-bottom: 10px; }
+
+    .file-input-wrap {
+      border: 1px solid var(--border); background: var(--bg);
+      display: flex; align-items: center;
+      height: 34px; padding: 0 10px; overflow: hidden;
+      cursor: pointer; transition: border-color var(--transition);
+    }
+    .file-input-wrap:focus-within { border-color: var(--charcoal); }
+    .file-input-wrap input[type="file"] {
+      width: 100%; font-size: 11px; color: var(--mid);
+      background: transparent; border: none; outline: none;
+      cursor: pointer; font-family: 'Inter', sans-serif;
+    }
+
+    .avatar-reset-note { font-size: 10px; color: var(--light-gray); margin-top: 5px; }
+
+    /* ── Divider ─────────────────────────────────────────── */
+    .form-divider {
+      border: none; border-top: 1px solid var(--border);
+      margin: 20px 0;
+    }
+
+    /* ── Belt selector ───────────────────────────────────── */
+    .belt-grid {
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+
+    .belt-option { position: relative; }
+    .belt-option input[type="radio"] { display: none; }
+
+    .belt-card {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 6px; padding: 10px 8px;
+      border: 1.5px solid var(--border); background: var(--bg);
+      cursor: pointer; width: 72px;
+      transition: border-color var(--transition), background var(--transition);
+      user-select: none;
+    }
+
+    .belt-option input:checked ~ .belt-card {
+      border-color: var(--charcoal);
+      background: var(--white);
+    }
+
+    .belt-visual {
+      width: 48px; height: 14px;
+      border-radius: 2px;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Center stripe (tip) — shown for some belts */
+    .belt-visual::after {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0;
+      right: 0;
+      width: 12px;
+    }
+
+    .belt-name {
+      font-size: 8px; font-weight: 700;
+      letter-spacing: 0.5px; text-transform: uppercase;
+      color: var(--mid); text-align: center; line-height: 1.2;
+    }
+
+    .belt-option input:checked ~ .belt-card .belt-name { color: var(--charcoal); }
+
+    /* ── Jiu-jítsu belt colors ───────────────────────────── */
+    /* none */  .bj-none  { background: var(--bg-alt); border: 1px solid var(--border); }
+    /* white */ .bj-white { background: #f0f0f0; border: 1px solid #ccc; }
+    /* blue */  .bj-blue  { background: #2563eb; }
+    /* purple */.bj-purple{ background: #7c3aed; }
+    /* brown */ .bj-brown { background: #78350f; }
+    /* black */ .bj-black { background: #1a1a1a; }
+    /* red-black */ .bj-red-black { background: linear-gradient(to right, #c0392b 50%, #1a1a1a 50%); }
+    /* red-white */ .bj-red-white { background: linear-gradient(to right, #c0392b 50%, #f0f0f0 50%); border: 1px solid #ccc; }
+    /* red */ .bj-red { background: #c0392b; }
+
+    /* Jiu tip stripes (black stripe at right) */
+    .bj-blue::after, .bj-purple::after, .bj-brown::after { background: #1a1a1a; }
+    .bj-white::after { background: #1a1a1a; }
+    .bj-black::after { background: #c0392b; }
+    .bj-none::after, .bj-red-black::after, .bj-red-white::after, .bj-red::after { display: none; }
+
+    /* ── Judô belt colors ────────────────────────────────── */
+    .bd-none    { background: var(--bg-alt); border: 1px solid var(--border); }
+    .bd-white   { background: #f0f0f0; border: 1px solid #ccc; }
+    .bd-blue    { background: #2563eb; }
+    .bd-yellow  { background: #fbbf24; }
+    .bd-orange  { background: #f97316; }
+    .bd-green   { background: #16a34a; }
+    .bd-purple  { background: #7c3aed; }
+    .bd-brown   { background: #78350f; }
+    .bd-black   { background: #1a1a1a; }
+    .bd-red-white { background: linear-gradient(to right, #c0392b 50%, #f0f0f0 50%); border: 1px solid #ccc; }
+    .bd-red     { background: #c0392b; }
+
+    /* ── Form actions ────────────────────────────────────── */
+    .form-actions {
+      display: flex; align-items: center; gap: 10px;
+      margin-top: 24px; padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-save {
+      height: 38px; padding: 0 22px;
+      background: var(--charcoal); color: var(--white);
+      border: none; font-family: 'Inter', sans-serif;
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.5px; text-transform: uppercase;
+      cursor: pointer; transition: background var(--transition);
+    }
+    .btn-save:hover { background: var(--dark); }
+
+    .google-note {
+      font-size: 10px; color: var(--light-gray);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <%- include('../partials/navbar', { activePage: 'profile' }) %>
+
+  <main class="content">
+
+    <div class="section-header">
+      <span class="section-title">Meu Perfil</span>
+    </div>
+
+    <% if (saved) { %>
+      <div class="banner-saved">Perfil salvo com sucesso.</div>
+    <% } %>
+    <% if (error) { %>
+      <div class="banner-error"><%= error %></div>
+    <% } %>
+
+    <div class="form-box">
+      <form action="/profile" method="POST" enctype="multipart/form-data" id="form-profile">
+
+        <!-- ── Avatar ─────────────────────────────────────── -->
+        <div class="avatar-section">
+          <div class="avatar-preview-wrap">
+            <%
+              const avatarSrc = user.customAvatar || user.avatar;
+              const initial   = user.displayName ? user.displayName.charAt(0).toUpperCase() : '?';
+            %>
+            <% if (avatarSrc) { %>
+              <img src="<%= avatarSrc %>" alt="<%= user.displayName %>"
+                class="avatar-preview" id="avatar-preview"
+                onerror="this.style.display='none'; document.getElementById('avatar-ph').style.display='flex';" />
+              <div class="avatar-ph" id="avatar-ph" style="display:none;"><%= initial %></div>
+            <% } else { %>
+              <img src="" alt="" class="avatar-preview" id="avatar-preview" style="display:none;" />
+              <div class="avatar-ph" id="avatar-ph"><%= initial %></div>
+            <% } %>
+          </div>
+
+          <div class="avatar-info">
+            <div class="avatar-info-name"><%= user.displayName %></div>
+            <div class="avatar-info-email"><%= user.email %></div>
+            <div class="file-input-wrap">
+              <input type="file" name="customAvatar" accept="image/*"
+                id="avatar-file-input" onchange="previewAvatar(this)" />
+            </div>
+            <% if (user.avatar && !user.customAvatar) { %>
+              <p class="avatar-note" style="font-size:10px;color:var(--light-gray);margin-top:5px;">
+                Usando foto do Google. Faça upload para usar uma personalizada.
+              </p>
+            <% } else if (user.customAvatar) { %>
+              <p class="avatar-note" style="font-size:10px;color:var(--light-gray);margin-top:5px;">
+                Foto personalizada ativa. Selecione outra para substituir.
+              </p>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- ── Nome ──────────────────────────────────────── -->
+        <div class="form-group">
+          <label class="form-label" for="displayName">Nome</label>
+          <input class="field-input" type="text" name="displayName" id="displayName"
+            value="<%= user.displayName %>"
+            placeholder="Seu nome completo" />
+        </div>
+
+        <!-- ── Data de nascimento ─────────────────────────── -->
+        <div class="form-group">
+          <label class="form-label" for="birthDate">Data de Nascimento</label>
+          <input class="field-input" type="date" name="birthDate" id="birthDate"
+            value="<%= user.birthDate || '' %>" />
+        </div>
+
+        <!-- ── Finalização favorita ───────────────────────── -->
+        <div class="form-group">
+          <label class="form-label" for="favoriteSubmission">Finalização Favorita</label>
+          <input class="field-input" type="text" name="favoriteSubmission" id="favoriteSubmission"
+            value="<%= user.favoriteSubmission || '' %>"
+            placeholder="Ex: Triângulo, Armlock, Mata-leão..." />
+        </div>
+
+        <hr class="form-divider" />
+
+        <!-- ── Faixa Jiu-jítsu ────────────────────────────── -->
+        <div class="form-group">
+          <label class="form-label">Faixa — Jiu-jítsu</label>
+          <div class="belt-grid" id="jiu-belt-grid">
+            <%
+              const jiuBelts = [
+                { val: 'none',      label: 'Nenhuma', cls: 'bj-none' },
+                { val: 'white',     label: 'Branca',  cls: 'bj-white' },
+                { val: 'blue',      label: 'Azul',    cls: 'bj-blue' },
+                { val: 'purple',    label: 'Roxa',    cls: 'bj-purple' },
+                { val: 'brown',     label: 'Marrom',  cls: 'bj-brown' },
+                { val: 'black',     label: 'Preta',   cls: 'bj-black' },
+                { val: 'red-black', label: 'V.Preta', cls: 'bj-red-black' },
+                { val: 'red-white', label: 'V.Branca',cls: 'bj-red-white' },
+                { val: 'red',       label: 'Vermelha',cls: 'bj-red' },
+              ];
+            %>
+            <% jiuBelts.forEach(function(b) { %>
+              <label class="belt-option">
+                <input type="radio" name="jiuBelt" value="<%= b.val %>"
+                  <%= (user.jiuBelt || 'none') === b.val ? 'checked' : '' %> />
+                <div class="belt-card">
+                  <div class="belt-visual <%= b.cls %>"></div>
+                  <span class="belt-name"><%= b.label %></span>
+                </div>
+              </label>
+            <% }); %>
+          </div>
+        </div>
+
+        <hr class="form-divider" />
+
+        <!-- ── Faixa Judô ─────────────────────────────────── -->
+        <div class="form-group">
+          <label class="form-label">Faixa — Judô</label>
+          <div class="belt-grid" id="judo-belt-grid">
+            <%
+              const judoBelts = [
+                { val: 'none',      label: 'Nenhuma',  cls: 'bd-none' },
+                { val: 'white',     label: 'Branca',   cls: 'bd-white' },
+                { val: 'blue',      label: 'Azul',     cls: 'bd-blue' },
+                { val: 'yellow',    label: 'Amarela',  cls: 'bd-yellow' },
+                { val: 'orange',    label: 'Laranja',  cls: 'bd-orange' },
+                { val: 'green',     label: 'Verde',    cls: 'bd-green' },
+                { val: 'purple',    label: 'Roxa',     cls: 'bd-purple' },
+                { val: 'brown',     label: 'Marrom',   cls: 'bd-brown' },
+                { val: 'black',     label: 'Preta',    cls: 'bd-black' },
+                { val: 'red-white', label: 'V.Branca', cls: 'bd-red-white' },
+                { val: 'red',       label: 'Vermelha', cls: 'bd-red' },
+              ];
+            %>
+            <% judoBelts.forEach(function(b) { %>
+              <label class="belt-option">
+                <input type="radio" name="judoBelt" value="<%= b.val %>"
+                  <%= (user.judoBelt || 'none') === b.val ? 'checked' : '' %> />
+                <div class="belt-card">
+                  <div class="belt-visual <%= b.cls %>"></div>
+                  <span class="belt-name"><%= b.label %></span>
+                </div>
+              </label>
+            <% }); %>
+          </div>
+        </div>
+
+        <!-- ── Actions ───────────────────────────────────── -->
+        <div class="form-actions">
+          <button type="submit" class="btn-save" id="btn-save-profile">Salvar Perfil</button>
+        </div>
+
+      </form>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  function previewAvatar(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById('avatar-preview');
+        const ph  = document.getElementById('avatar-ph');
+        img.src = e.target.result;
+        img.style.display = 'block';
+        if (ph) ph.style.display = 'none';
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+</script>
+
+</body>
+</html>
