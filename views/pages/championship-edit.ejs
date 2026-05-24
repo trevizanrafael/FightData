@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <%- include('../partials/head') %>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { background: var(--bg); }
+    .layout { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .content {
+      flex: 1;
+      padding: 28px 24px;
+      max-width: 640px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      padding: 10px 16px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 2px; text-transform: uppercase; color: var(--dark);
+    }
+
+    .form-box {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-top: none;
+      padding: 24px;
+    }
+
+    .form-group { margin-bottom: 18px; }
+
+    .form-label {
+      display: block;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--mid); margin-bottom: 7px;
+    }
+
+    .field-input {
+      width: 100%; height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px; color: var(--charcoal);
+      outline: none;
+      transition: border-color var(--transition);
+    }
+
+    .field-input::placeholder { color: var(--light-gray); }
+    .field-input:focus { border-color: var(--charcoal); background: var(--white); }
+
+    /* File input */
+    .file-input-wrap {
+      width: 100%; height: 38px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex; align-items: center;
+      padding: 0 10px; overflow: hidden;
+    }
+
+    .file-input-wrap:focus-within { border-color: var(--charcoal); }
+
+    .file-input-wrap input[type="file"] {
+      width: 100%; font-size: 12px;
+      color: var(--mid); background: transparent;
+      border: none; outline: none; cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Foto atual */
+    .photo-row {
+      display: flex; align-items: center; gap: 14px;
+    }
+
+    .photo-preview {
+      width: 44px; height: 44px;
+      border-radius: 4px; object-fit: cover;
+      border: 1px solid var(--border); flex-shrink: 0;
+    }
+
+    .photo-placeholder {
+      width: 44px; height: 44px;
+      border-radius: 4px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700; color: var(--mid);
+      flex-shrink: 0;
+    }
+
+    .photo-note { font-size: 11px; color: var(--light-gray); margin-top: 6px; }
+
+    /* Mapa */
+    .map-wrap {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      height: 200px;
+    }
+
+    #edit-city-map { width: 100%; height: 100%; }
+
+    /* Form actions */
+    .form-actions {
+      display: flex; align-items: center; gap: 10px;
+      margin-top: 20px; padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-save {
+      height: 38px; padding: 0 20px;
+      background: var(--charcoal); color: var(--white);
+      border: none; font-family: 'Inter', sans-serif;
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.5px; text-transform: uppercase;
+      cursor: pointer; transition: background var(--transition);
+    }
+
+    .btn-save:hover { background: var(--dark); }
+
+    .btn-cancel {
+      height: 38px; padding: 0 16px;
+      border: 1px solid var(--border); background: none;
+      font-family: 'Inter', sans-serif; font-size: 11px;
+      font-weight: 600; color: var(--mid); text-decoration: none;
+      display: inline-flex; align-items: center;
+      transition: border-color var(--transition), color var(--transition);
+    }
+
+    .btn-cancel:hover { border-color: var(--charcoal); color: var(--charcoal); }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <%- include('../partials/navbar', { activePage: 'championships' }) %>
+
+  <main class="content">
+
+    <div class="section-header">
+      <span class="section-title">Editar Campeonato</span>
+    </div>
+
+    <div class="form-box">
+      <form
+        action="/championships/<%= championship.id %>"
+        method="POST"
+        enctype="multipart/form-data"
+        id="form-edit-champ"
+      >
+
+        <!-- Nome -->
+        <div class="form-group">
+          <label class="form-label" for="edit-name">Nome *</label>
+          <input class="field-input" type="text" name="name"
+            id="edit-name" value="<%= championship.name %>" required />
+        </div>
+
+        <!-- Cidade + mapa -->
+        <div class="form-group">
+          <label class="form-label" for="edit-city">Cidade</label>
+          <input class="field-input" type="text" name="city"
+            id="edit-city"
+            value="<%= championship.city || '' %>"
+            placeholder="Ex: São Paulo, Rio de Janeiro..."
+            oninput="debouncedGeocode(this.value)"
+            autocomplete="off" />
+
+          <input type="hidden" name="lat" id="edit-lat" value="<%= championship.lat || '' %>" />
+          <input type="hidden" name="lng" id="edit-lng" value="<%= championship.lng || '' %>" />
+
+          <div class="map-wrap" id="edit-map-wrap"
+            style="<%= (championship.lat && championship.lng) ? '' : 'display:none;' %>">
+            <div id="edit-city-map"></div>
+          </div>
+        </div>
+
+        <!-- Data -->
+        <div class="form-group">
+          <label class="form-label" for="edit-date">Data</label>
+          <input class="field-input" type="date" name="date"
+            id="edit-date" value="<%= championship.date || '' %>" />
+        </div>
+
+        <!-- Foto -->
+        <div class="form-group">
+          <label class="form-label">Foto</label>
+          <div class="photo-row">
+            <% if (championship.photo) { %>
+              <img src="<%= championship.photo %>" alt="<%= championship.name %>"
+                class="photo-preview" id="photo-preview"
+                onerror="this.style.display='none';document.getElementById('photo-placeholder').style.display='flex';" />
+              <div class="photo-placeholder" id="photo-placeholder" style="display:none;">
+                <%= championship.name.charAt(0).toUpperCase() %>
+              </div>
+            <% } else { %>
+              <img src="" alt="" class="photo-preview" id="photo-preview" style="display:none;" />
+              <div class="photo-placeholder" id="photo-placeholder">
+                <%= championship.name.charAt(0).toUpperCase() %>
+              </div>
+            <% } %>
+
+            <div class="file-input-wrap" style="flex:1;">
+              <input type="file" name="photo" accept="image/*"
+                id="edit-photo" onchange="previewFile(this)" />
+            </div>
+          </div>
+          <% if (championship.photo) { %>
+            <p class="photo-note">Foto salva. Selecione um novo arquivo para substituir.</p>
+          <% } else { %>
+            <p class="photo-note">Nenhuma foto cadastrada.</p>
+          <% } %>
+        </div>
+
+        <!-- Ações -->
+        <div class="form-actions">
+          <button type="submit" class="btn-save" id="btn-save-champ">Salvar</button>
+          <a href="/championships" class="btn-cancel" id="btn-cancel-edit">Cancelar</a>
+        </div>
+
+      </form>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  /* ── Mapa de edição ──────────────────────────────────── */
+  let editMap = null, editMarker = null;
+
+  const initLat = <%= championship.lat || 'null' %>;
+  const initLng = <%= championship.lng || 'null' %>;
+
+  if (initLat && initLng) {
+    editMap = L.map('edit-city-map').setView([initLat, initLng], 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>'
+    }).addTo(editMap);
+    editMarker = L.marker([initLat, initLng]).addTo(editMap);
+  }
+
+  /* ── Geocodificação ao digitar cidade ────────────────── */
+  let geocodeTimer = null;
+
+  function debouncedGeocode(value) {
+    clearTimeout(geocodeTimer);
+    if (value.length < 3) return;
+    geocodeTimer = setTimeout(function() { geocodeCity(value); }, 700);
+  }
+
+  async function geocodeCity(city) {
+    try {
+      const url = 'https://nominatim.openstreetmap.org/search?q='
+        + encodeURIComponent(city) + '&format=json&limit=1';
+      const res  = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
+      const data = await res.json();
+      if (!data.length) return;
+
+      const lat = parseFloat(data[0].lat);
+      const lng = parseFloat(data[0].lon);
+
+      document.getElementById('edit-lat').value = lat;
+      document.getElementById('edit-lng').value = lng;
+
+      const wrap = document.getElementById('edit-map-wrap');
+      wrap.style.display = 'block';
+
+      if (!editMap) {
+        editMap = L.map('edit-city-map').setView([lat, lng], 10);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>'
+        }).addTo(editMap);
+        editMarker = L.marker([lat, lng]).addTo(editMap);
+      } else {
+        editMap.setView([lat, lng], 10);
+        editMarker.setLatLng([lat, lng]);
+      }
+      setTimeout(function() { editMap.invalidateSize(); }, 100);
+    } catch(e) {}
+  }
+
+  /* ── Preview de foto ─────────────────────────────────── */
+  function previewFile(input) {
+    const img = document.getElementById('photo-preview');
+    const ph  = document.getElementById('photo-placeholder');
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        img.src = e.target.result;
+        img.style.display = 'block';
+        ph.style.display  = 'none';
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+</script>
+
+</body>
+</html>

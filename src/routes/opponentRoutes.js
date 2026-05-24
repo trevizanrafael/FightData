@@ -5,9 +5,10 @@
 const express            = require('express');
 const isAuthenticated    = require('../middlewares/isAuthenticated');
 const opponentController = require('../controllers/opponentController');
-const upload             = require('../config/multer');
+const { createUpload }   = require('../config/multer');
 
 const router = express.Router();
+const upload = createUpload('opponents');
 
 // GET  /opponents          → lista oponentes
 router.get('/',

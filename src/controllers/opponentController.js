@@ -6,22 +6,11 @@
 const path     = require('path');
 const fs       = require('fs');
 const Opponent = require('../models/Opponent');
+const { deleteUploadedFile, toPublicPath } = require('../utils/fileUtils');
 
-/* ── Helpers ──────────────────────────────────────────────── */
-
-/** Remove o arquivo físico de uma foto (ignora erro silenciosamente) */
-function deletePhoto(photoPath) {
-  if (!photoPath) return;
-  // photoPath está no formato "/uploads/opponents/filename.ext"
-  const abs = path.join(__dirname, '../../public', photoPath);
-  fs.unlink(abs, () => {});
-}
-
-/** Converte o caminho do arquivo Multer em URL relativa servida pelo Express */
-function toPublicPath(file) {
-  if (!file) return null;
-  return `/uploads/opponents/${file.filename}`;
-}
+/* ── Helpers locais mantidos por compatibilidade ──────────── */
+function deletePhoto(photoPath) { deleteUploadedFile(photoPath); }
+function toPath(file)           { return toPublicPath(file, 'opponents'); }
 
 /* ── LIST ─────────────────────────────────────────────────── */
 exports.list = async (req, res, next) => {
@@ -48,13 +37,13 @@ exports.create = async (req, res, next) => {
     const { name, academy } = req.body;
 
     if (!name || !name.trim()) {
-      if (req.file) deletePhoto(toPublicPath(req.file));
+      if (req.file) deletePhoto(toPath(req.file));
       return res.redirect('/opponents?error=Nome+é+obrigatório');
     }
 
     await Opponent.create({
       name:    name.trim(),
-      photo:   toPublicPath(req.file),   // null se nenhum arquivo enviado
+      photo:   toPath(req.file),   // null se nenhum arquivo enviado
       academy: academy?.trim() || null,
       userId:  req.user.id,
     });
@@ -99,7 +88,7 @@ exports.update = async (req, res, next) => {
     let newPhoto = opponent.photo;
     if (req.file) {
       deletePhoto(opponent.photo);
-      newPhoto = toPublicPath(req.file);
+      newPhoto = toPath(req.file);
     }
 
     await opponent.update({

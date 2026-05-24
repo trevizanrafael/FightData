@@ -133,6 +133,11 @@
       border-top: none;
     }
 
+    /* Quando tem registros, borda superior charcoal na list */
+    .opponent-list.has-items {
+      border-top: 2px solid var(--charcoal);
+    }
+
     .opponent-row {
       display: flex;
       align-items: center;
@@ -205,11 +210,12 @@
     .or-actions {
       display: flex;
       align-items: center;
-      padding: 0 12px;
+      justify-content: center;
       gap: 6px;
       border-left: 1px solid var(--border);
       align-self: stretch;
       flex-shrink: 0;
+      width: 160px;
     }
 
     .btn-action {
@@ -261,14 +267,12 @@
       color: var(--light-gray);
     }
 
-    /* List header row (colunas) */
+    /* ── List header (fica dentro do list container) ────────── */
     .list-cols {
       display: flex;
       align-items: center;
       background: var(--bg-alt);
-      border: 1px solid var(--border);
-      border-top: 2px solid var(--charcoal);
-      border-bottom: none;
+      border-bottom: 1px solid var(--border);
     }
 
     .col-ph {
@@ -297,7 +301,7 @@
       padding: 7px 12px;
       border-left: 1px solid var(--border);
       flex-shrink: 0;
-      width: 130px;
+      width: 160px;
       text-align: center;
     }
 
@@ -364,17 +368,15 @@
         </span>
       </div>
 
-      <!-- Cabeçalho das colunas -->
-      <% if (opponents.length > 0) { %>
-        <div class="list-cols">
-          <div class="col-ph"></div>
-          <div class="col-label">Nome</div>
-          <div class="col-label" style="flex: 1.5;">Academia</div>
-          <div class="col-label-actions">Ações</div>
-        </div>
-      <% } %>
-
-      <div class="opponent-list">
+      <div class="opponent-list <%= opponents.length > 0 ? 'has-items' : '' %>">
+        <% if (opponents.length > 0) { %>
+          <div class="list-cols">
+            <div class="col-ph"></div>
+            <div class="col-label">Nome</div>
+            <div class="col-label" style="flex: 1.5;">Academia</div>
+            <div class="col-label-actions">Ações</div>
+          </div>
+        <% } %>
 
         <% if (opponents.length === 0) { %>
           <div class="empty-row">
