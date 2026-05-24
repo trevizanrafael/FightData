@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <%- include('../partials/head') %>
+  <style>
+    body { background: var(--bg); }
+    .layout { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .content {
+      flex: 1;
+      padding: 28px 24px;
+      max-width: 1100px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── Section header ──────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dark);
+    }
+
+    /* ── Add form ─────────────────────────────────────────── */
+    .add-form-box {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-top: none;
+      padding: 20px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .form-row:last-child { margin-bottom: 0; }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--mid);
+    }
+
+    .field-input {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      color: var(--charcoal);
+      outline: none;
+      transition: border-color var(--transition);
+      width: 100%;
+    }
+
+    .field-input::placeholder { color: var(--light-gray); }
+    .field-input:focus { border-color: var(--charcoal); background: var(--white); }
+
+    .field-select {
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      color: var(--charcoal);
+      outline: none;
+      cursor: pointer;
+      transition: border-color var(--transition);
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235e5e5e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 32px;
+    }
+
+    .field-select:focus { border-color: var(--charcoal); background-color: var(--white); }
+
+    .fg-opponent { flex: 2; min-width: 180px; }
+    .fg-champ    { flex: 2; min-width: 200px; }
+
+    /* ── Opponent autocomplete ───────────────────────────── */
+    .opponent-ac-wrap { position: relative; }
+
+    .opponent-suggestions {
+      position: absolute;
+      top: 36px; left: 0; right: 0;
+      z-index: 1000;
+      background: var(--white);
+      border: 1px solid var(--charcoal);
+      border-top: none;
+      display: none;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .opp-suggestion {
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      color: var(--charcoal);
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background var(--transition);
+    }
+
+    .opp-suggestion:last-child { border-bottom: none; }
+    .opp-suggestion:hover { background: var(--bg-alt); }
+
+    .opp-sug-avatar {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .opp-sug-ph {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 9px; font-weight: 700; color: var(--mid);
+      flex-shrink: 0;
+    }
+
+    .opp-sug-name { font-weight: 600; }
+    .opp-sug-academy { color: var(--mid); font-size: 11px; }
+
+    /* ── Result buttons ──────────────────────────────────── */
+    .result-buttons {
+      display: flex;
+      gap: 6px;
+    }
+
+    .res-btn {
+      height: 36px;
+      padding: 0 16px;
+      border: 1px solid var(--border);
+      background: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all var(--transition);
+      flex-shrink: 0;
+    }
+
+    .res-btn.selected-W { background: #e8f8e8; border-color: #2d9a2d; color: #2d9a2d; }
+    .res-btn.selected-L { background: #fdf0f0; border-color: #c0392b; color: #c0392b; }
+    .res-btn.selected-D { background: #f0f4ff; border-color: #4a6cf0; color: #4a6cf0; }
+    .res-btn.selected-C { background: var(--bg-alt); border-color: var(--mid); color: var(--mid); }
+    .res-btn:not([class*="selected-"]):hover { background: var(--bg-alt); }
+
+    /* ── Modality toggle ─────────────────────────────────── */
+    .modality-toggle {
+      display: flex;
+      gap: 0;
+    }
+
+    .mod-btn {
+      height: 36px;
+      padding: 0 18px;
+      border: 1px solid var(--border);
+      background: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all var(--transition);
+      margin-right: -1px;
+    }
+
+    .mod-btn.active {
+      background: var(--charcoal);
+      color: var(--white);
+      border-color: var(--charcoal);
+      z-index: 1;
+      position: relative;
+    }
+
+    .mod-btn:not(.active):hover { background: var(--bg-alt); }
+
+    /* ── Jiu-jítsu fields ────────────────────────────────── */
+    #jiu-fields { margin-top: 14px; }
+
+    /* ── Judô scoreboard ─────────────────────────────────── */
+    #judo-fields { margin-top: 14px; display: none; }
+
+    .judo-scoreboard {
+      display: flex;
+      gap: 10px;
+      max-width: 380px;
+    }
+
+    .judo-score-card {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--white);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+      transition: border-color var(--transition);
+      user-select: none;
+    }
+
+    .judo-score-card.locked {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .judo-score-card.active-card {
+      border-color: var(--gold);
+    }
+
+    .jsc-label {
+      font-size: 9px; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--mid);
+      padding: 7px 8px;
+      background: var(--bg-alt);
+      width: 100%; text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .jsc-btn {
+      width: 100%;
+      padding: 8px 0;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      color: var(--charcoal);
+      font-weight: 300;
+      line-height: 1;
+      transition: background var(--transition);
+    }
+
+    .jsc-btn:hover { background: var(--bg-alt); }
+
+    .jsc-value {
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--charcoal);
+      line-height: 1;
+      padding: 4px 0;
+      font-variant-numeric: tabular-nums;
+      transition: color var(--transition);
+    }
+
+    .jsc-value.gold { color: var(--gold); }
+
+    .jsc-divider {
+      width: 100%; height: 1px;
+      background: var(--border);
+    }
+
+    .judo-method-wrap {
+      margin-top: 12px;
+      display: none;
+    }
+
+    /* ── Submit ──────────────────────────────────────────── */
+    .btn-submit {
+      height: 36px;
+      padding: 0 22px;
+      background: var(--charcoal);
+      color: var(--white);
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background var(--transition);
+    }
+
+    .btn-submit:hover { background: var(--dark); }
+
+    .error-banner {
+      padding: 10px 16px;
+      background: #fff0f0;
+      border: 1px solid #f5c6c6;
+      border-top: none;
+      font-size: 12px;
+      color: #c0392b;
+    }
+
+    /* ── Fight list ───────────────────────────────────────── */
+    .fight-list {
+      border: 1px solid var(--border);
+      border-top: none;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+
+    .fight-list.has-items {
+      border-top: 2px solid var(--charcoal);
+    }
+
+    .list-cols {
+      display: flex;
+      align-items: center;
+      background: var(--bg-alt);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0; z-index: 2;
+    }
+
+    .col-res   { width: 56px;  flex-shrink: 0; border-right: 1px solid var(--border); text-align: center; }
+    .col-main  { flex: 1; }
+    .col-mod   { width: 160px; flex-shrink: 0; border-left: 1px solid var(--border); }
+    .col-champ { width: 160px; flex-shrink: 0; border-left: 1px solid var(--border); }
+    .col-acts  { width: 160px; flex-shrink: 0; border-left: 1px solid var(--border); text-align: center; }
+
+    .col-lbl {
+      font-size: 9px; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--mid); padding: 7px 12px;
+    }
+
+    /* Rows */
+    .fight-row {
+      display: flex;
+      align-items: stretch;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      transition: background var(--transition);
+      min-height: 58px;
+    }
+
+    .fight-row:last-child { border-bottom: none; }
+    .fight-row:hover { background: #fafafa; }
+
+    /* Result badge cell */
+    .fr-result {
+      width: 56px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid var(--border);
+      align-self: stretch;
+    }
+
+    .result-badge {
+      width: 32px; height: 32px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .rb-W { background: #e8f8e8; color: #2d9a2d; }
+    .rb-L { background: #fdf0f0; color: #c0392b; }
+    .rb-D { background: #f0f4ff; color: #4a6cf0; }
+    .rb-C { background: var(--bg-alt); color: var(--mid); }
+
+    /* Main info */
+    .fr-main {
+      flex: 1;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .fr-opponent {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--charcoal);
+    }
+
+    .fr-opponent-empty {
+      color: var(--light-gray);
+      font-weight: 400;
+      font-style: italic;
+    }
+
+    /* Modality + method */
+    .fr-mod {
+      padding: 10px 12px;
+      width: 160px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .fr-mod-name {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--charcoal);
+    }
+
+    .fr-method {
+      font-size: 11px;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .fr-method-empty { color: var(--light-gray); }
+
+    /* Championship */
+    .fr-champ {
+      padding: 10px 12px;
+      width: 160px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .fr-champ-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--charcoal);
+    }
+
+    .fr-champ-empty { font-size: 11px; color: var(--light-gray); font-style: italic; }
+
+    /* Actions */
+    .fr-actions {
+      width: 160px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      align-self: stretch;
+    }
+
+    .btn-action {
+      height: 28px; padding: 0 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.5px; text-transform: uppercase;
+      border: 1px solid var(--border);
+      background: none; cursor: pointer;
+      text-decoration: none;
+      display: inline-flex; align-items: center;
+      transition: all var(--transition);
+    }
+
+    .btn-edit { color: var(--dark); }
+    .btn-edit:hover { border-color: var(--charcoal); background: var(--bg); }
+    .btn-delete { color: #c0392b; border-color: #f5c6c6; }
+    .btn-delete:hover { background: #fff0f0; border-color: #c0392b; }
+
+    .empty-row {
+      padding: 44px 24px; text-align: center;
+      background: var(--white);
+    }
+
+    .empty-row p { font-size: 13px; color: var(--light-gray); }
+
+    /* Scrollbar */
+    .fight-list::-webkit-scrollbar { width: 4px; }
+    .fight-list::-webkit-scrollbar-track { background: var(--bg-alt); }
+    .fight-list::-webkit-scrollbar-thumb { background: var(--border); }
+
+    @media (max-width: 768px) {
+      .content { padding: 0; }
+      .judo-scoreboard { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <%- include('../partials/navbar', { activePage: 'fights' }) %>
+
+  <main class="content">
+
+    <!-- ── Add fight form ────────────────────────────────── -->
+    <div class="section-header">
+      <span class="section-title">Registrar Luta</span>
+    </div>
+
+    <% if (error) { %><div class="error-banner"><%= error %></div><% } %>
+
+    <div class="add-form-box">
+      <form action="/fights" method="POST" id="form-add-fight">
+
+        <!-- Row 1: Opponent + Championship -->
+        <div class="form-row">
+
+          <!-- Oponente -->
+          <div class="form-group fg-opponent">
+            <label class="form-label">Oponente</label>
+            <div class="opponent-ac-wrap">
+              <input class="field-input" type="text" name="opponentName"
+                id="add-opponent-input"
+                placeholder="Nome do oponente (opcional)"
+                oninput="onOpponentInput(this)"
+                onblur="hideOppSuggestionsDelayed()"
+                autocomplete="off" />
+              <input type="hidden" name="opponentId" id="add-opponent-id" />
+              <div class="opponent-suggestions" id="add-opponent-suggestions"></div>
+            </div>
+          </div>
+
+          <!-- Campeonato -->
+          <div class="form-group fg-champ">
+            <label class="form-label">Campeonato</label>
+            <select class="field-select" name="championshipId" id="add-championship-select"
+              onchange="onChampionshipChange(this)">
+              <option value="">— Nenhum —</option>
+              <% championships.forEach(function(ch) { %>
+                <option value="<%= ch.id %>"><%= ch.name %><%= ch.city ? ' · ' + ch.city : '' %></option>
+              <% }); %>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Row 2: Resultado -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Resultado *</label>
+            <div class="result-buttons" id="result-buttons">
+              <button type="button" class="res-btn" id="res-W" onclick="selectResult('W')">W — Vitória</button>
+              <button type="button" class="res-btn" id="res-L" onclick="selectResult('L')">L — Derrota</button>
+              <button type="button" class="res-btn" id="res-D" onclick="selectResult('D')">D — Empate</button>
+              <button type="button" class="res-btn" id="res-C" onclick="selectResult('C')">C — Cancelada</button>
+            </div>
+            <input type="hidden" name="result" id="result-input" />
+          </div>
+        </div>
+
+        <!-- Row 3: Modalidade -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Modalidade *</label>
+            <div class="modality-toggle">
+              <button type="button" class="mod-btn active" id="mod-jiu" onclick="selectModality('jiu-jitsu')">Jiu-jítsu</button>
+              <button type="button" class="mod-btn" id="mod-judo" onclick="selectModality('judo')">Judô</button>
+            </div>
+            <input type="hidden" name="modality" id="modality-input" value="jiu-jitsu" />
+          </div>
+        </div>
+
+        <!-- Jiu-jítsu fields -->
+        <div id="jiu-fields">
+          <div class="form-row">
+            <div class="form-group" style="min-width:200px;">
+              <label class="form-label">Método</label>
+              <select class="field-select" name="jiuMethod" id="jiu-method-select"
+                onchange="onJiuMethodChange(this.value)">
+                <option value="">— Selecionar —</option>
+                <option value="finalizacao">Finalização</option>
+                <option value="pontuacao">Pontuação</option>
+                <option value="desclassificacao">Desclassificação</option>
+              </select>
+            </div>
+
+            <!-- Detalhe da finalização (condicional) -->
+            <div class="form-group" id="submission-detail-wrap" style="display:none; flex:1; min-width:180px;">
+              <label class="form-label">Qual finalização?</label>
+              <input class="field-input" type="text" name="submissionDetail"
+                id="submission-detail-input"
+                placeholder="Ex: Armlock, Triângulo, Mata-leão..." />
+            </div>
+          </div>
+        </div>
+
+        <!-- Judô fields -->
+        <div id="judo-fields">
+
+          <!-- Placar -->
+          <div class="form-row">
+            <div class="form-group" style="width:100%;">
+              <label class="form-label">Placar</label>
+              <div class="judo-scoreboard">
+
+                <!-- Ippon -->
+                <div class="judo-score-card" id="card-ippon">
+                  <div class="jsc-label">Ippon</div>
+                  <button type="button" class="jsc-btn" onclick="judoAdd('ippon')">+</button>
+                  <div class="jsc-value" id="js-ippon-val">0</div>
+                  <div class="jsc-divider"></div>
+                  <button type="button" class="jsc-btn" onclick="judoSub('ippon')">−</button>
+                </div>
+
+                <!-- Wazari -->
+                <div class="judo-score-card" id="card-wazari">
+                  <div class="jsc-label">Wazari</div>
+                  <button type="button" class="jsc-btn" onclick="judoAdd('wazari')">+</button>
+                  <div class="jsc-value" id="js-wazari-val">0</div>
+                  <div class="jsc-divider"></div>
+                  <button type="button" class="jsc-btn" onclick="judoSub('wazari')">−</button>
+                </div>
+
+                <!-- Yuko -->
+                <div class="judo-score-card" id="card-yuko">
+                  <div class="jsc-label">Yuko</div>
+                  <button type="button" class="jsc-btn" onclick="judoAdd('yuko')">+</button>
+                  <div class="jsc-value" id="js-yuko-val">0</div>
+                  <div class="jsc-divider"></div>
+                  <button type="button" class="jsc-btn" onclick="judoSub('yuko')">−</button>
+                </div>
+
+              </div>
+
+              <!-- Hidden inputs do placar -->
+              <input type="hidden" name="wazari" id="input-wazari" value="0" />
+              <input type="hidden" name="ippon"  id="input-ippon"  value="0" />
+              <input type="hidden" name="yuko"   id="input-yuko"   value="0" />
+            </div>
+          </div>
+
+          <!-- Método do Ippon (aparece quando ippon = 1) -->
+          <div class="form-row judo-method-wrap" id="judo-method-wrap">
+            <div class="form-group" style="flex:1; min-width:200px;">
+              <label class="form-label">Método do Ippon</label>
+              <input class="field-input" type="text" name="judoMethod" id="judo-method-input"
+                placeholder="Ex: Seoi Nage, Uchi Mata, Osoto Gari..." />
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Submit -->
+        <div class="form-row" style="margin-top:16px; padding-top:14px; border-top: 1px solid var(--border);">
+          <button type="submit" class="btn-submit" id="btn-add-fight">Registrar Luta</button>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- ── Fight list ──────────────────────────────────────── -->
+    <div style="margin-top:24px;">
+      <div class="section-header">
+        <span class="section-title">
+          Histórico de Lutas
+          <% if (fights.length > 0) { %>(<%= fights.length %>)<% } %>
+        </span>
+      </div>
+
+      <div class="fight-list <%= fights.length > 0 ? 'has-items' : '' %>">
+
+        <% if (fights.length > 0) { %>
+          <div class="list-cols">
+            <div class="col-res"><span class="col-lbl">Res.</span></div>
+            <div class="col-main"><span class="col-lbl">Oponente</span></div>
+            <div class="col-mod"><span class="col-lbl">Modalidade</span></div>
+            <div class="col-champ"><span class="col-lbl">Campeonato</span></div>
+            <div class="col-acts"><span class="col-lbl">Ações</span></div>
+          </div>
+        <% } %>
+
+        <% if (fights.length === 0) { %>
+          <div class="empty-row">
+            <p>Nenhuma luta registrada. Use o formulário acima para começar.</p>
+          </div>
+        <% } else { %>
+          <% fights.forEach(function(f) {
+            /* Method summary */
+            let modLabel  = f.modality === 'jiu-jitsu' ? 'Jiu-jítsu' : 'Judô';
+            let methodStr = '';
+            if (f.modality === 'jiu-jitsu') {
+              const m = { finalizacao: 'Finalização', pontuacao: 'Pontuação', desclassificacao: 'Desclassificação' };
+              methodStr = m[f.jiuMethod] || '';
+              if (f.jiuMethod === 'finalizacao' && f.submissionDetail) methodStr += ' (' + f.submissionDetail + ')';
+            } else {
+              if (f.ippon === 1) {
+                methodStr = 'Ippon';
+                if (f.judoMethod) methodStr += ' (' + f.judoMethod + ')';
+              } else {
+                const parts = [];
+                if (f.wazari > 0) parts.push(f.wazari + '× Wazari');
+                if (f.yuko   > 0) parts.push(f.yuko   + '× Yuko');
+                methodStr = parts.join(', ');
+              }
+            }
+            /* Championship */
+            const champ = f.championshipId ? champMap[f.championshipId] : null;
+          %>
+            <div class="fight-row">
+
+              <div class="fr-result">
+                <div class="result-badge rb-<%= f.result %>"><%= f.result %></div>
+              </div>
+
+              <div class="fr-main">
+                <% if (f.opponentName) { %>
+                  <div class="fr-opponent"><%= f.opponentName %></div>
+                <% } else { %>
+                  <div class="fr-opponent fr-opponent-empty">Oponente não informado</div>
+                <% } %>
+              </div>
+
+              <div class="fr-mod">
+                <div class="fr-mod-name"><%= modLabel %></div>
+                <% if (methodStr) { %>
+                  <div class="fr-method"><%= methodStr %></div>
+                <% } else { %>
+                  <div class="fr-method fr-method-empty">—</div>
+                <% } %>
+              </div>
+
+              <div class="fr-champ">
+                <% if (champ) { %>
+                  <div class="fr-champ-name"><%= champ.name %></div>
+                  <% if (champ.city) { %><div class="fr-method"><%= champ.city %></div><% } %>
+                <% } else { %>
+                  <div class="fr-champ-empty">—</div>
+                <% } %>
+              </div>
+
+              <div class="fr-actions">
+                <a href="/fights/<%= f.id %>/edit" class="btn-action btn-edit" id="btn-edit-<%= f.id %>">Editar</a>
+                <form action="/fights/<%= f.id %>/delete" method="POST" style="display:inline;"
+                  onsubmit="return confirm('Remover esta luta?');">
+                  <button type="submit" class="btn-action btn-delete" id="btn-del-<%= f.id %>">Remover</button>
+                </form>
+              </div>
+
+            </div>
+          <% }); %>
+        <% } %>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  /* ── Dados dos oponentes para autocomplete ───────────────── */
+  const OPPONENTS = <%- JSON.stringify(opponents.map(o => ({
+    id:      o.id,
+    name:    o.name,
+    academy: o.academy || '',
+    photo:   o.photo   || null,
+  }))) %>;
+
+  /* ── Opponent autocomplete ───────────────────────────────── */
+  function onOpponentInput(input) {
+    const q = input.value.trim().toLowerCase();
+    const container = document.getElementById('add-opponent-suggestions');
+
+    // Clear linked id if user types manually
+    document.getElementById('add-opponent-id').value = '';
+
+    if (!q) { container.style.display = 'none'; return; }
+
+    const filtered = OPPONENTS.filter(o =>
+      o.name.toLowerCase().includes(q) ||
+      o.academy.toLowerCase().includes(q)
+    ).slice(0, 6);
+
+    if (!filtered.length) { container.style.display = 'none'; return; }
+
+    container.innerHTML = filtered.map(function(o) {
+      const avatar = o.photo
+        ? `<img src="${o.photo}" class="opp-sug-avatar" onerror="this.style.display='none'" />`
+        : `<div class="opp-sug-ph">${o.name.charAt(0).toUpperCase()}</div>`;
+      const academy = o.academy ? `<span class="opp-sug-academy"> · ${o.academy}</span>` : '';
+      return `<div class="opp-suggestion"
+        onmousedown="selectOpponent(event, '${o.id}', '${o.name.replace(/'/g, "\\'")}')">
+        ${avatar}
+        <div><span class="opp-sug-name">${o.name}</span>${academy}</div>
+      </div>`;
+    }).join('');
+
+    container.style.display = 'block';
+  }
+
+  function selectOpponent(e, id, name) {
+    e.preventDefault();
+    document.getElementById('add-opponent-input').value = name;
+    document.getElementById('add-opponent-id').value    = id;
+    document.getElementById('add-opponent-suggestions').style.display = 'none';
+  }
+
+  function hideOppSuggestionsDelayed() {
+    setTimeout(function() {
+      document.getElementById('add-opponent-suggestions').style.display = 'none';
+    }, 200);
+  }
+
+  /* ── Result selector ─────────────────────────────────────── */
+  function selectResult(val) {
+    ['W', 'L', 'D', 'C'].forEach(function(r) {
+      document.getElementById('res-' + r).className = 'res-btn' + (r === val ? ' selected-' + r : '');
+    });
+    document.getElementById('result-input').value = val;
+  }
+
+  /* ── Modality toggle ─────────────────────────────────────── */
+  function selectModality(val) {
+    document.getElementById('modality-input').value = val;
+    document.getElementById('mod-jiu').classList.toggle('active',  val === 'jiu-jitsu');
+    document.getElementById('mod-judo').classList.toggle('active', val === 'judo');
+    document.getElementById('jiu-fields').style.display  = val === 'jiu-jitsu' ? 'block' : 'none';
+    document.getElementById('judo-fields').style.display = val === 'judo'      ? 'block' : 'none';
+  }
+
+  /* ── Jiu-jítsu method ────────────────────────────────────── */
+  function onJiuMethodChange(val) {
+    document.getElementById('submission-detail-wrap').style.display =
+      val === 'finalizacao' ? 'flex' : 'none';
+  }
+
+  /* ── Judô scoreboard ─────────────────────────────────────── */
+  let judo = { wazari: 0, ippon: 0, yuko: 0 };
+
+  function updateScoreboard() {
+    document.getElementById('js-wazari-val').textContent = judo.wazari;
+    document.getElementById('js-ippon-val').textContent  = judo.ippon;
+    document.getElementById('js-yuko-val').textContent   = judo.yuko;
+
+    document.getElementById('input-wazari').value = judo.wazari;
+    document.getElementById('input-ippon').value  = judo.ippon;
+    document.getElementById('input-yuko').value   = judo.yuko;
+
+    const ipponActive = judo.ippon === 1;
+
+    // Lock/unlock wazari and yuko cards
+    document.getElementById('card-wazari').classList.toggle('locked',      ipponActive);
+    document.getElementById('card-yuko').classList.toggle('locked',        ipponActive);
+    document.getElementById('card-ippon').classList.toggle('active-card',  ipponActive);
+
+    // Gold color on ippon value when active
+    document.getElementById('js-ippon-val').classList.toggle('gold', ipponActive);
+
+    // Show/hide ippon method field
+    document.getElementById('judo-method-wrap').style.display = ipponActive ? 'flex' : 'none';
+    if (!ipponActive) {
+      document.getElementById('judo-method-input').value = '';
+    }
+  }
+
+  function judoAdd(type) {
+    if (type === 'wazari' && judo.ippon === 0) {
+      judo.wazari++;
+      if (judo.wazari >= 2) {      // 2 wazaris = ippon
+        judo.wazari = 0;
+        judo.yuko   = 0;
+        judo.ippon  = 1;
+      }
+    } else if (type === 'ippon' && judo.ippon === 0) {
+      judo.ippon  = 1;
+      judo.wazari = 0;
+      judo.yuko   = 0;
+    } else if (type === 'yuko' && judo.ippon === 0) {
+      judo.yuko++;
+    }
+    updateScoreboard();
+  }
+
+  function judoSub(type) {
+    if (type === 'wazari' && judo.ippon === 0) {
+      judo.wazari = Math.max(0, judo.wazari - 1);
+    } else if (type === 'ippon') {
+      judo.ippon = Math.max(0, judo.ippon - 1);
+    } else if (type === 'yuko' && judo.ippon === 0) {
+      judo.yuko = Math.max(0, judo.yuko - 1);
+    }
+    updateScoreboard();
+  }
+
+  /* ── Championship date pull ──────────────────────────────── */
+  function onChampionshipChange(sel) {
+    /* reserved for future use */
+  }
+
+  /* ── Form validation ─────────────────────────────────────── */
+  document.getElementById('form-add-fight').addEventListener('submit', function(e) {
+    if (!document.getElementById('result-input').value) {
+      e.preventDefault();
+      alert('Por favor, selecione o resultado da luta.');
+    }
+  });
+</script>
+
+</body>
+</html>

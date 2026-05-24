@@ -6,5 +6,6 @@
 const User         = require('./User');
 const Opponent     = require('./Opponent');
 const Championship = require('./Championship');
+const Fight        = require('./Fight');
 
-module.exports = { User, Opponent, Championship };
+module.exports = { User, Opponent, Championship, Fight };

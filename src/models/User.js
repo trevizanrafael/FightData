@@ -1,6 +1,5 @@
 /**
  * src/models/User.js
- * Model Sequelize para usuários autenticados via Google OAuth.
  */
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
@@ -9,42 +8,76 @@ const User = sequelize.define(
   'User',
   {
     id: {
-      type: DataTypes.UUID,
+      type:         DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
-      primaryKey: true,
+      primaryKey:   true,
     },
 
-    // ID único retornado pelo Google
     googleId: {
-      type: DataTypes.STRING,
+      type:      DataTypes.STRING,
       allowNull: false,
-      unique: true,
+      unique:    true,
     },
 
     displayName: {
-      type: DataTypes.STRING(255),
+      type:      DataTypes.STRING(255),
       allowNull: false,
     },
 
     email: {
-      type: DataTypes.STRING(255),
+      type:      DataTypes.STRING(255),
       allowNull: false,
-      unique: true,
-      validate: { isEmail: true },
+      unique:    true,
+      validate:  { isEmail: true },
     },
 
-    // URL do avatar do Google
+    // URL do avatar vindo do Google
     avatar: {
-      type: DataTypes.TEXT,
+      type:      DataTypes.TEXT,
       allowNull: true,
     },
 
-    // Futuro: campos de perfil de lutador
-    // nickname, weightClass, mainStyle, etc.
+    // ── Campos de perfil do lutador ──────────────────────
+
+    // Avatar local (upload) — tem prioridade sobre o do Google
+    customAvatar: {
+      type:      DataTypes.STRING(500),
+      allowNull: true,
+    },
+
+    judoBelt: {
+      type:      DataTypes.ENUM(
+        'none',
+        'white', 'blue', 'yellow', 'orange', 'green',
+        'purple', 'brown', 'black', 'red-white', 'red'
+      ),
+      allowNull:    true,
+      defaultValue: 'none',
+    },
+
+    jiuBelt: {
+      type:      DataTypes.ENUM(
+        'none',
+        'white', 'blue', 'purple', 'brown', 'black',
+        'red-black', 'red-white', 'red'
+      ),
+      allowNull: true,
+      defaultValue: 'none',
+    },
+
+    birthDate: {
+      type:      DataTypes.DATEONLY,
+      allowNull: true,
+    },
+
+    favoriteSubmission: {
+      type:      DataTypes.STRING(255),
+      allowNull: true,
+    },
   },
   {
-    tableName: 'users',
-    timestamps: true, // createdAt e updatedAt automáticos
+    tableName:  'users',
+    timestamps: true,
   }
 );
 
