@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <%- include('../partials/head') %>
+  <style>
+    html, body { height: 100%; }
+
+    /* ── Layout ───────────────────────────────────────────── */
+    .page {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 100vh;
+    }
+
+    /* ── Painel esquerdo — branding ───────────────────────── */
+    .panel-brand {
+      background-color: var(--charcoal);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Linha dourada superior (espelha a navbar) */
+    .brand-top-bar {
+      height: 2px;
+      background: var(--gold);
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .brand-inner {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      padding: 36px 48px 36px;
+    }
+
+    /* Logo */
+    .brand-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo-img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
+
+    .brand-logo-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .brand-logo-text .name {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: .5px;
+      color: var(--white);
+    }
+
+    .brand-logo-text .tagline {
+      font-size: 8px;
+      font-weight: 500;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      margin-top: 3px;
+    }
+
+    /* Headline central */
+    .brand-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 48px 0 32px;
+    }
+
+    .brand-eyebrow {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 14px;
+    }
+
+    .brand-headline {
+      font-size: 36px;
+      font-weight: 900;
+      color: var(--white);
+      letter-spacing: -1px;
+      line-height: 1.08;
+    }
+
+    .brand-desc {
+      margin-top: 18px;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.7;
+      color: rgba(255,255,255,.45);
+      max-width: 320px;
+    }
+
+    /* Feature list — estilo tabela */
+    .brand-features {
+      margin-top: 36px;
+      border-top: 1px solid rgba(255,255,255,.08);
+    }
+
+    .feature-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      padding: 13px 0;
+    }
+
+    .feature-index {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--gold);
+      width: 28px;
+      flex-shrink: 0;
+    }
+
+    .feature-divider {
+      width: 1px;
+      height: 28px;
+      background: rgba(255,255,255,.08);
+      margin-right: 16px;
+      flex-shrink: 0;
+    }
+
+    .feature-content {}
+
+    .feature-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(255,255,255,.9);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .feature-desc {
+      font-size: 11px;
+      font-weight: 400;
+      color: rgba(255,255,255,.35);
+      margin-top: 2px;
+    }
+
+    /* Record strip decorativo */
+    .brand-record-strip {
+      display: flex;
+      gap: 0;
+      margin-top: 32px;
+      border: 1px solid rgba(255,255,255,.08);
+    }
+
+    .strip-item {
+      flex: 1;
+      padding: 14px 0;
+      text-align: center;
+      border-right: 1px solid rgba(255,255,255,.08);
+    }
+
+    .strip-item:last-child { border-right: none; }
+
+    .strip-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--white);
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .strip-lbl {
+      font-size: 8px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: rgba(255,255,255,.3);
+      margin-top: 4px;
+    }
+
+    /* Footer */
+    .brand-footer {
+      font-size: 10px;
+      color: rgba(255,255,255,.2);
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Painel direito — login ────────────────────────────── */
+    .panel-form {
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Espelha a barra dourada */
+    .form-top-bar {
+      height: 2px;
+      background: var(--gold);
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .form-inner {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 64px;
+    }
+
+    .form-container {
+      width: 100%;
+      max-width: 360px;
+    }
+
+    /* Section header — igual ao dashboard */
+    .form-section-header {
+      display: flex;
+      align-items: center;
+      padding: 10px 16px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      margin-bottom: 0;
+    }
+
+    .form-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dark);
+    }
+
+    /* Form box */
+    .form-box {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-top: none;
+      padding: 32px 28px;
+    }
+
+    .form-intro {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--mid);
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    /* Botão Google */
+    .btn-google {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      height: 46px;
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--dark);
+      text-decoration: none;
+      letter-spacing: 0.2px;
+      transition:
+        border-color var(--transition),
+        background var(--transition),
+        box-shadow var(--transition);
+    }
+
+    .btn-google:hover {
+      border-color: var(--charcoal);
+      background: var(--bg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Separador de info */
+    .form-note {
+      margin-top: 20px;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--charcoal);
+    }
+
+    .form-note p {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--mid);
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .form-note strong { color: var(--charcoal); font-weight: 700; }
+
+    .form-footer {
+      margin-top: 20px;
+      font-size: 11px;
+      color: var(--light-gray);
+      text-align: center;
+      letter-spacing: 0.2px;
+    }
+
+    /* ── Responsividade ──────────────────────────────────────  */
+    @media (max-width: 768px) {
+      .page { grid-template-columns: 1fr; }
+      .panel-brand { display: none; }
+      .form-inner { padding: 40px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<main class="page">
+
+  <!-- ══ ESQUERDA — BRANDING ════════════════════════════════ -->
+  <section class="panel-brand" aria-label="FightData branding">
+    <div class="brand-top-bar"></div>
+
+    <div class="brand-inner">
+
+      <!-- Logo -->
+      <div class="brand-logo-wrap">
+        <img class="brand-logo-img" src="/assets/logo-dark.png" alt="FightData logo" />
+        <div class="brand-logo-text">
+          <span class="name">FightData</span>
+          <span class="tagline">Combat Archive</span>
+        </div>
+      </div>
+
+      <!-- Headline + features -->
+      <div class="brand-body">
+        <p class="brand-eyebrow">Portal de Combate</p>
+        <h1 class="brand-headline">Seu arquivo<br />pessoal de<br />combate.</h1>
+        <p class="brand-desc">
+          Registre cada luta, acompanhe sua evolução e construa o histórico completo do seu percurso nas artes marciais.
+        </p>
+
+        <!-- Feature list estilo tabela -->
+        <div class="brand-features">
+          <div class="feature-row">
+            <span class="feature-index">01</span>
+            <div class="feature-divider"></div>
+            <div class="feature-content">
+              <div class="feature-title">Registro de Lutas</div>
+              <div class="feature-desc">MMA, BJJ, Boxe, Muay Thai e qualquer modalidade</div>
+            </div>
+          </div>
+          <div class="feature-row">
+            <span class="feature-index">02</span>
+            <div class="feature-divider"></div>
+            <div class="feature-content">
+              <div class="feature-title">Resultados e Métodos</div>
+              <div class="feature-desc">W / L / D com método, tempo, round e evento</div>
+            </div>
+          </div>
+          <div class="feature-row">
+            <span class="feature-index">03</span>
+            <div class="feature-divider"></div>
+            <div class="feature-content">
+              <div class="feature-title">Perfil de Atleta</div>
+              <div class="feature-desc">Histórico profissional completo, do iniciante ao competidor</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══ DIREITA — LOGIN ════════════════════════════════════ -->
+  <section class="panel-form" aria-label="Área de login">
+    <div class="form-top-bar"></div>
+
+    <div class="form-inner">
+      <div class="form-container">
+
+        <!-- Section header — igual ao dashboard -->
+        <div class="form-section-header">
+          <span class="form-section-title">Acesso ao Sistema</span>
+        </div>
+
+        <!-- Form box -->
+        <div class="form-box">
+          <p class="form-intro">
+            Acesse seu perfil de lutador e seu histórico de combates usando sua conta Google.
+          </p>
+
+          <!-- Botão Google OAuth -->
+          <a href="/auth/google" class="btn-google" id="btn-google-login" role="button">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#4285F4" d="M44.5 20H24v8.5h11.8C34.7 33.9 29.9 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 12.9 3 4 11.9 4 23s8.9 20 20 20c11 0 19.7-8 19.7-20 0-1.3-.1-2.7-.2-4z"/>
+              <path fill="#34A853" d="M6.3 14.7l7 5.1C15 16.5 19.1 14 24 14c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 6.1 29.6 4 24 4 16.3 4 9.7 8.4 6.3 14.7z"/>
+              <path fill="#FBBC05" d="M24 44c5.8 0 10.7-1.9 14.3-5.2l-6.6-5.4C29.8 35 27.1 36 24 36c-5.8 0-10.7-3.9-12.5-9.3l-7 5.4C8 39.4 15.5 44 24 44z"/>
+              <path fill="#EA4335" d="M44.5 20H24v8.5h11.8c-.8 2.3-2.3 4.2-4.2 5.5l6.6 5.4C42 36.2 44.5 30 44.5 23c0-1-.1-2-.0-3z"/>
+            </svg>
+            Continuar com Google
+          </a>
+
+          <!-- Nota de segurança — estilo info-row -->
+          <div class="form-note">
+            <p>
+              <strong>Acesso exclusivo via Google.</strong> Nenhuma senha é armazenada no FightData — sua autenticação é gerenciada inteiramente pela sua conta Google.
+            </p>
+          </div>
+        </div>
+
+        <p class="form-footer">
+          Ao acessar, você concorda com os termos de uso do FightData.
+        </p>
+
+      </div>
+    </div>
+  </section>
+
+</main>
+
+</body>
+</html>

@@ -1,0 +1,17 @@
+<%# views/partials/head.ejs — <head> reutilizável em todas as páginas %>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title><%= typeof title !== 'undefined' ? title : 'FightData' %></title>
+<meta name="description" content="<%= typeof description !== 'undefined' ? description : 'Portal profissional de registro e análise de lutas e artes marciais.' %>" />
+
+<!-- Favicon -->
+<link rel="icon" type="image/png" href="/assets/logo.png" />
+<link rel="shortcut icon" href="/assets/logo.png" />
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+<!-- Global CSS -->
+<link rel="stylesheet" href="/css/style.css" />

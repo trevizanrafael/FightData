@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <%- include('../partials/head') %>
+  <style>
+    body { background: var(--bg); }
+
+    .layout {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ── Área principal ──────────────────────────────────── */
+    .content {
+      flex: 1;
+      padding: 28px 0;
+      max-width: 1060px;
+      margin: 0 auto;
+      width: 100%;
+      padding-left: 24px;
+      padding-right: 24px;
+    }
+
+    /* ── Cabeçalho do atleta ─────────────────────────────── */
+    .athlete-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px;
+      background: var(--white);
+      border: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+
+    .athlete-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .athlete-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .athlete-avatar-placeholder {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--bg-alt);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--mid);
+      flex-shrink: 0;
+    }
+
+    .athlete-info .athlete-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--charcoal);
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+    }
+
+    .athlete-info .athlete-meta {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--mid);
+      margin-top: 2px;
+      letter-spacing: 0.2px;
+    }
+
+    /* Record pill */
+    .athlete-record {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .record-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 20px;
+      border-right: 1px solid var(--border);
+    }
+
+    .record-item:last-child {
+      border-right: none;
+    }
+
+    .record-num {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1;
+    }
+
+    .record-num.r-win  { color: var(--win);  }
+    .record-num.r-lose { color: var(--mid);  }
+    .record-num.r-draw { color: var(--draw); }
+    .record-num.r-total { color: var(--charcoal); }
+
+    .record-lbl {
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--light-gray);
+      margin-top: 3px;
+    }
+
+    /* ── Seção de lutas ──────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-top: none;
+      margin-bottom: 0;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dark);
+    }
+
+    .btn-add-fight {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      background: var(--charcoal);
+      color: var(--white);
+      border: none;
+      border-radius: 3px;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background var(--transition);
+    }
+
+    .btn-add-fight:hover { background: var(--dark); }
+
+    /* ── Fight list ──────────────────────────────────────── */
+    .fight-list {
+      border: 1px solid var(--border);
+      border-top: none;
+    }
+
+    /* ── Fight row ───────────────────────────────────────── */
+    .fight-row {
+      display: flex;
+      align-items: stretch;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      min-height: 64px;
+      transition: background var(--transition);
+      cursor: default;
+    }
+
+    .fight-row:last-child { border-bottom: none; }
+
+    .fight-row:hover { background: #fafafa; }
+
+    /* Status block */
+    .fr-status {
+      width: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0;
+      align-self: stretch;
+    }
+
+    .fr-status.s-w { background: var(--win);  color: #fff; }
+    .fr-status.s-l { background: var(--mid);  color: #fff; }
+    .fr-status.s-d { background: var(--draw); color: #fff; }
+    .fr-status.s-c { background: var(--bg-alt); color: var(--mid); border-right: 1px solid var(--border); }
+    .fr-status.s-upcoming { background: var(--bg-alt); color: var(--mid); border-right: 1px solid var(--border); }
+
+    /* Sub-status (DEC, SUB, KO) — aparece abaixo da letra */
+    .fr-status-wrap {
+      width: 44px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      align-self: stretch;
+    }
+
+    .fr-status-letter {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .fr-status-method {
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    /* Separator */
+    .fr-sep {
+      width: 1px;
+      background: var(--border);
+      align-self: stretch;
+      flex-shrink: 0;
+    }
+
+    /* Athlete block */
+    .fr-athlete {
+      padding: 12px 18px;
+      min-width: 200px;
+      flex: 0 0 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .fr-athlete-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--charcoal);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      text-decoration-color: transparent;
+      transition: text-decoration-color var(--transition);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .fight-row:hover .fr-athlete-name {
+      text-decoration-color: var(--charcoal);
+    }
+
+    .fr-athlete-style {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    /* Result block */
+    .fr-result {
+      padding: 12px 18px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-left: 1px solid var(--border);
+    }
+
+    .fr-result-method {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--charcoal);
+    }
+
+    .fr-result-event {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--mid);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Date block */
+    .fr-date {
+      padding: 12px 18px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      border-left: 1px solid var(--border);
+      min-width: 72px;
+    }
+
+    .fr-date-year {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--charcoal);
+      line-height: 1;
+    }
+
+    .fr-date-day {
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--mid);
+      margin-top: 2px;
+    }
+
+    /* Expand button */
+    .fr-expand {
+      width: 48px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-left: 1px solid var(--border);
+    }
+
+    .fr-expand-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--mid);
+      font-size: 16px;
+      font-weight: 300;
+      line-height: 1;
+      transition:
+        border-color var(--transition),
+        color var(--transition),
+        background var(--transition);
+    }
+
+    .fr-expand-btn:hover {
+      border-color: var(--charcoal);
+      color: var(--charcoal);
+      background: var(--bg);
+    }
+
+    /* ── Empty state ─────────────────────────────────────── */
+    .empty-row {
+      background: var(--white);
+      padding: 52px 24px;
+      text-align: center;
+      border-bottom: none;
+    }
+
+    .empty-row p {
+      font-size: 13px;
+      color: var(--light-gray);
+      font-weight: 400;
+      letter-spacing: 0.2px;
+    }
+
+    /* ── Responsive ──────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .content { padding: 0; }
+      .athlete-header { flex-direction: column; align-items: flex-start; gap: 16px; }
+      .fr-result { display: none; }
+      .fr-sep { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <%- include('../partials/navbar', { activePage: 'dashboard' }) %>
+
+  <main class="content">
+
+    <!-- ── Cabeçalho do atleta ───────────────────────────── -->
+    <div class="athlete-header">
+      <div class="athlete-left">
+        <% if (user.avatar) { %>
+          <img src="<%= user.avatar %>" alt="<%= user.displayName %>" class="athlete-avatar" />
+        <% } else { %>
+          <div class="athlete-avatar-placeholder">
+            <%= user.displayName.charAt(0).toUpperCase() %>
+          </div>
+        <% } %>
+        <div class="athlete-info">
+          <div class="athlete-name"><%= user.displayName %></div>
+          <div class="athlete-meta"><%= user.email %></div>
+        </div>
+      </div>
+
+      <!-- Record summary -->
+      <div class="athlete-record">
+        <div class="record-item">
+          <span class="record-num r-total">0</span>
+          <span class="record-lbl">Total</span>
+        </div>
+        <div class="record-item">
+          <span class="record-num r-win">0</span>
+          <span class="record-lbl">Vitórias</span>
+        </div>
+        <div class="record-item">
+          <span class="record-num r-lose">0</span>
+          <span class="record-lbl">Derrotas</span>
+        </div>
+        <div class="record-item">
+          <span class="record-num r-draw">0</span>
+          <span class="record-lbl">Empates</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Seção: Lutas ──────────────────────────────────── -->
+    <div class="section-header">
+      <span class="section-title">Histórico de Lutas</span>
+      <a href="#" class="btn-add-fight" id="btn-add-fight">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Adicionar luta
+      </a>
+    </div>
+
+    <!-- ── Lista de lutas ────────────────────────────────── -->
+    <div class="fight-list">
+
+      <%# Quando não houver lutas, exibe o estado vazio %>
+      <div class="fight-row empty-row">
+        <p>Nenhuma luta registrada. Clique em "Adicionar luta" para começar.</p>
+      </div>
+
+      <%#
+        Exemplo de como um fight-row ficará quando preenchido:
+
+        <div class="fight-row">
+          <div class="fr-status-wrap s-w" style="background:#39c739;color:#fff;">
+            <span class="fr-status-letter">W</span>
+            <span class="fr-status-method">SUB</span>
+          </div>
+          <div class="fr-sep"></div>
+          <div class="fr-athlete">
+            <div class="fr-athlete-name">Carlos Mendes</div>
+            <div class="fr-athlete-style">BJJ</div>
+          </div>
+          <div class="fr-result">
+            <div class="fr-result-method">Rear Naked Choke · 2:14 · R1</div>
+            <div class="fr-result-event">FightData Open — São Paulo</div>
+          </div>
+          <div class="fr-date">
+            <div class="fr-date-year">2025</div>
+            <div class="fr-date-day">Nov 08</div>
+          </div>
+          <div class="fr-expand">
+            <button class="fr-expand-btn" type="button" aria-label="Expandir detalhes">+</button>
+          </div>
+        </div>
+      %>
+
+    </div>
+
+  </main>
+</div>
+
+</body>
+</html>

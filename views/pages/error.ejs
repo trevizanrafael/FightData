@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <%- include('../partials/head') %>
+  <style>
+    body { background: var(--bg); }
+    .layout { display: flex; flex-direction: column; min-height: 100vh; }
+    .content {
+      flex: 1; padding: 60px 40px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .error-box {
+      text-align: center; max-width: 480px;
+      animation: fadeUp .4s ease both;
+    }
+    .error-code {
+      font-size: 96px; font-weight: 900;
+      color: var(--charcoal); letter-spacing: -4px;
+      line-height: 1; margin-bottom: 16px;
+    }
+    .error-code span { color: var(--win); }
+    .error-box h2 {
+      font-size: 20px; font-weight: 700;
+      color: var(--charcoal); margin-bottom: 10px;
+    }
+    .error-box p {
+      font-size: 14px; color: var(--mid);
+      line-height: 1.6; margin-bottom: 28px;
+    }
+    .btn-back {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 0 24px; height: 44px;
+      background: var(--charcoal); color: var(--white);
+      border-radius: var(--radius); text-decoration: none;
+      font-size: 13px; font-weight: 600;
+      transition: background var(--transition), transform var(--transition);
+    }
+    .btn-back:hover { background: var(--dark); transform: translateY(-1px); }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <%- include('../partials/navbar', { activePage: '' }) %>
+  <main class="content">
+    <div class="error-box">
+      <div class="error-code"><%= code %><span>.</span></div>
+      <h2>Ops — algo deu errado</h2>
+      <p><%= message %></p>
+      <a href="/" class="btn-back" id="btn-back-home">← Voltar ao início</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>
