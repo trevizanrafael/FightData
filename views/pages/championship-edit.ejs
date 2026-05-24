@@ -76,6 +76,48 @@
       font-family: 'Inter', sans-serif;
     }
 
+    /* City autocomplete */
+    .city-autocomplete-wrap {
+      position: relative;
+    }
+
+    .city-suggestions {
+      position: absolute;
+      top: 38px;
+      left: 0; right: 0;
+      z-index: 1000;
+      background: var(--white);
+      border: 1px solid var(--charcoal);
+      border-top: none;
+      display: none;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .city-suggestion-item {
+      padding: 8px 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      color: var(--charcoal);
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background var(--transition);
+    }
+
+    .city-suggestion-item:last-child { border-bottom: none; }
+    .city-suggestion-item:hover { background: var(--bg-alt); }
+    .city-suggestion-item strong { color: var(--dark); font-weight: 700; }
+
+    .city-suggestions-empty {
+      padding: 8px 12px;
+      font-size: 11px;
+      color: var(--light-gray);
+      font-family: 'Inter', sans-serif;
+    }
+
     /* Foto atual */
     .photo-row {
       display: flex; align-items: center; gap: 14px;
@@ -164,15 +206,19 @@
             id="edit-name" value="<%= championship.name %>" required />
         </div>
 
-        <!-- Cidade + mapa -->
+        <!-- Cidade com autocomplete -->
         <div class="form-group">
           <label class="form-label" for="edit-city">Cidade</label>
-          <input class="field-input" type="text" name="city"
-            id="edit-city"
-            value="<%= championship.city || '' %>"
-            placeholder="Ex: São Paulo, Rio de Janeiro..."
-            oninput="debouncedGeocode(this.value)"
-            autocomplete="off" />
+          <div class="city-autocomplete-wrap">
+            <input class="field-input" type="text" name="city"
+              id="edit-city"
+              value="<%= championship.city || '' %>"
+              placeholder="Cidade / País..."
+              oninput="onCityInput(this)"
+              onblur="hideSuggestionsDelayed()"
+              autocomplete="off" />
+            <div class="city-suggestions" id="edit-city-suggestions"></div>
+          </div>
 
           <input type="hidden" name="lat" id="edit-lat" value="<%= championship.lat || '' %>" />
           <input type="hidden" name="lng" id="edit-lng" value="<%= championship.lng || '' %>" />
@@ -234,7 +280,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  /* ── Mapa de edição ──────────────────────────────────── */
+  /* ── Mapa de preview da cidade ───────────────────────── */
   let editMap = null, editMarker = null;
 
   const initLat = <%= championship.lat || 'null' %>;
@@ -248,44 +294,93 @@
     editMarker = L.marker([initLat, initLng]).addTo(editMap);
   }
 
-  /* ── Geocodificação ao digitar cidade ────────────────── */
-  let geocodeTimer = null;
-
-  function debouncedGeocode(value) {
-    clearTimeout(geocodeTimer);
-    if (value.length < 3) return;
-    geocodeTimer = setTimeout(function() { geocodeCity(value); }, 700);
+  function updateMap(lat, lng) {
+    const wrap = document.getElementById('edit-map-wrap');
+    wrap.style.display = 'block';
+    if (!editMap) {
+      editMap = L.map('edit-city-map').setView([lat, lng], 10);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>'
+      }).addTo(editMap);
+      editMarker = L.marker([lat, lng]).addTo(editMap);
+    } else {
+      editMap.setView([lat, lng], 10);
+      editMarker.setLatLng([lat, lng]);
+    }
+    setTimeout(function() { editMap.invalidateSize(); }, 100);
   }
 
-  async function geocodeCity(city) {
+  /* ── City Autocomplete ───────────────────────────────── */
+  let suggestionTimer = null;
+
+  function onCityInput(input) {
+    const q = input.value.trim();
+    clearTimeout(suggestionTimer);
+    if (q.length < 2) {
+      document.getElementById('edit-city-suggestions').style.display = 'none';
+      return;
+    }
+    suggestionTimer = setTimeout(function() {
+      fetchCitySuggestions(q);
+    }, 400);
+  }
+
+  async function fetchCitySuggestions(q) {
+    const CITY_TYPES = new Set([
+      'city', 'town', 'village', 'municipality', 'borough',
+      'suburb', 'quarter', 'hamlet', 'locality', 'administrative',
+    ]);
+
     try {
       const url = 'https://nominatim.openstreetmap.org/search?q='
-        + encodeURIComponent(city) + '&format=json&limit=1';
+        + encodeURIComponent(q) + '&format=json&limit=10&addressdetails=1';
       const res  = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
-      const data = await res.json();
-      if (!data.length) return;
+      const all  = await res.json();
 
-      const lat = parseFloat(data[0].lat);
-      const lng = parseFloat(data[0].lon);
+      // Filtra apenas cidades/municípios — sem ruas, edifícios, etc.
+      const data = all.filter(r =>
+        r.class === 'place' && CITY_TYPES.has(r.type)
+        || r.class === 'boundary' && r.type === 'administrative'
+      ).slice(0, 6);
 
-      document.getElementById('edit-lat').value = lat;
-      document.getElementById('edit-lng').value = lng;
+      const container = document.getElementById('edit-city-suggestions');
 
-      const wrap = document.getElementById('edit-map-wrap');
-      wrap.style.display = 'block';
-
-      if (!editMap) {
-        editMap = L.map('edit-city-map').setView([lat, lng], 10);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>'
-        }).addTo(editMap);
-        editMarker = L.marker([lat, lng]).addTo(editMap);
-      } else {
-        editMap.setView([lat, lng], 10);
-        editMarker.setLatLng([lat, lng]);
+      if (!data.length) {
+        container.innerHTML = '<div class="city-suggestions-empty">Nenhuma cidade encontrada</div>';
+        container.style.display = 'block';
+        return;
       }
-      setTimeout(function() { editMap.invalidateSize(); }, 100);
+
+      container.innerHTML = data.map(function(r) {
+        const addr    = r.address || {};
+        const city    = addr.city || addr.town || addr.village || addr.municipality
+                     || addr.county || r.display_name.split(',')[0].trim();
+        const state   = addr.state || '';
+        const country = addr.country || '';
+        const context = [state, country].filter(Boolean).join(', ');
+        return `<div class="city-suggestion-item"
+          onmousedown="selectCity(event, '${city.replace(/'/g, "\\'").replace(/"/g, '&quot;')}', ${r.lat}, ${r.lon})">
+          <strong>${city}</strong>${context ? ' &mdash; ' + context : ''}
+        </div>`;
+      }).join('');
+
+      container.style.display = 'block';
     } catch(e) {}
+  }
+
+  function selectCity(e, city, lat, lng) {
+    e.preventDefault();
+    document.getElementById('edit-city').value = city;
+    document.getElementById('edit-lat').value  = lat;
+    document.getElementById('edit-lng').value  = lng;
+    document.getElementById('edit-city-suggestions').style.display = 'none';
+    updateMap(parseFloat(lat), parseFloat(lng));
+  }
+
+  function hideSuggestionsDelayed() {
+    setTimeout(function() {
+      document.getElementById('edit-city-suggestions').style.display = 'none';
+    }, 200);
   }
 
   /* ── Preview de foto ─────────────────────────────────── */
@@ -303,6 +398,7 @@
     }
   }
 </script>
+
 
 </body>
 </html>

@@ -2,7 +2,6 @@
 <html lang="pt-BR">
 <head>
   <%- include('../partials/head') %>
-  <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     body { background: var(--bg); }
@@ -16,6 +15,7 @@
       width: 100%;
     }
 
+    /* ── Section header ──────────────────────────────────── */
     .section-header {
       display: flex;
       align-items: center;
@@ -39,7 +39,6 @@
       border: 1px solid var(--border);
       border-top: none;
       padding: 16px;
-      margin-bottom: 0;
     }
 
     .add-form-row {
@@ -59,14 +58,14 @@
       color: var(--charcoal);
       outline: none;
       transition: border-color var(--transition);
+      width: 100%;
     }
 
     .field-input::placeholder { color: var(--light-gray); }
     .field-input:focus { border-color: var(--charcoal); background: var(--white); }
 
-    .f-name   { flex: 2; min-width: 160px; }
-    .f-city   { flex: 2; min-width: 140px; }
-    .f-date   { flex: 1; min-width: 130px; }
+    .f-name { flex: 2; min-width: 160px; }
+    .f-date { flex: 1; min-width: 130px; }
 
     .field-file {
       height: 36px;
@@ -76,8 +75,8 @@
       font-size: 12px;
       color: var(--mid);
       cursor: pointer;
-      flex: 1.5;
-      min-width: 140px;
+      flex: 1.2;
+      min-width: 130px;
       display: flex;
       align-items: center;
       overflow: hidden;
@@ -112,16 +111,59 @@
 
     .btn-submit:hover { background: var(--dark); }
 
-    /* Mapa no form de adição */
-    .add-map-wrap {
-      margin-top: 12px;
-      display: none; /* aparece via JS quando cidade é digitada */
-      border: 1px solid var(--border);
-      height: 160px;
+    /* ── City Autocomplete ───────────────────────────────── */
+    .city-autocomplete {
+      position: relative;
+      flex: 2;
+      min-width: 160px;
     }
 
-    #add-city-map { width: 100%; height: 100%; }
+    .city-autocomplete .field-input {
+      height: 36px;
+    }
 
+    .city-suggestions {
+      position: absolute;
+      top: 36px;
+      left: 0; right: 0;
+      z-index: 1000;
+      background: var(--white);
+      border: 1px solid var(--charcoal);
+      border-top: none;
+      display: none;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .city-suggestion-item {
+      padding: 8px 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      color: var(--charcoal);
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background var(--transition);
+    }
+
+    .city-suggestion-item:last-child { border-bottom: none; }
+    .city-suggestion-item:hover { background: var(--bg-alt); }
+
+    .city-suggestion-item strong {
+      color: var(--dark);
+      font-weight: 700;
+    }
+
+    .city-suggestions-empty {
+      padding: 8px 12px;
+      font-size: 11px;
+      color: var(--light-gray);
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Error banner */
     .error-banner {
       padding: 10px 16px;
       background: #fff0f0;
@@ -131,22 +173,27 @@
       color: #c0392b;
     }
 
-    /* ── Championship list ────────────────────────────────── */
+    /* ── Championship list (scrollável) ──────────────────── */
     .championship-list {
       border: 1px solid var(--border);
       border-top: none;
+      max-height: 420px;
+      overflow-y: auto;
     }
 
     .championship-list.has-items {
       border-top: 2px solid var(--charcoal);
     }
 
-    /* List-cols fica DENTRO do championship-list */
+    /* Header sticky dentro do scroll */
     .list-cols {
       display: flex;
       align-items: center;
       background: var(--bg-alt);
       border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 2;
     }
 
     .col-ph { width: 56px; flex-shrink: 0; border-right: 1px solid var(--border); padding: 7px 0; }
@@ -162,7 +209,13 @@
       width: 140px; flex-shrink: 0;
       border-left: 1px solid var(--border);
     }
-    .col-label-actions { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--mid); padding: 7px 12px; border-left: 1px solid var(--border); width: 160px; text-align: center; flex-shrink: 0; }
+    .col-label-actions {
+      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--mid);
+      padding: 7px 12px;
+      border-left: 1px solid var(--border);
+      width: 160px; text-align: center; flex-shrink: 0;
+    }
 
     /* Row */
     .champ-row {
@@ -189,8 +242,7 @@
 
     .cr-avatar {
       width: 34px; height: 34px;
-      border-radius: 4px;
-      object-fit: cover;
+      border-radius: 4px; object-fit: cover;
       border: 1px solid var(--border);
     }
 
@@ -203,49 +255,23 @@
       font-size: 12px; font-weight: 700; color: var(--mid);
     }
 
-    /* Info + mapa */
-    .cr-info {
-      flex: 1;
-      padding: 0;
-    }
+    /* Info */
+    .cr-info { flex: 1; padding: 12px 16px; }
 
-    .cr-info-top {
-      padding: 10px 16px 8px;
-    }
-
-    .cr-name {
-      font-size: 13px; font-weight: 700; color: var(--charcoal);
-    }
-
-    .cr-city {
-      font-size: 11px; font-weight: 400; color: var(--gold);
-      margin-top: 2px;
-    }
-
+    .cr-name { font-size: 13px; font-weight: 700; color: var(--charcoal); }
+    .cr-city { font-size: 11px; font-weight: 400; color: var(--gold); margin-top: 2px; }
     .cr-city-empty { color: var(--light-gray); }
-
-    /* Mini mapa embutido na row */
-    .cr-map {
-      height: 100px;
-      border-top: 1px solid var(--border);
-    }
 
     /* Data */
     .cr-date {
       padding: 12px 16px;
       border-left: 1px solid var(--border);
-      width: 140px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+      width: 140px; flex-shrink: 0;
+      display: flex; flex-direction: column; justify-content: center;
     }
 
-    .cr-date-val {
-      font-size: 12px; font-weight: 700; color: var(--charcoal);
-    }
-
-    .cr-date-empty { color: var(--light-gray); font-size: 11px; font-weight: 400; }
+    .cr-date-val { font-size: 12px; font-weight: 700; color: var(--charcoal); }
+    .cr-date-empty { color: var(--light-gray); font-size: 11px; }
 
     /* Ações */
     .cr-actions {
@@ -276,13 +302,100 @@
     .btn-delete { color: #c0392b; border-color: #f5c6c6; }
     .btn-delete:hover { background: #fff0f0; border-color: #c0392b; }
 
-    .empty-row {
-      background: var(--white);
-      padding: 44px 24px;
-      text-align: center;
+    .empty-row { background: var(--white); padding: 44px 24px; text-align: center; }
+    .empty-row p { font-size: 13px; color: var(--light-gray); }
+
+    /* ── Mapa-múndi ───────────────────────────────────────── */
+    .world-map-wrap {
+      margin-top: 24px;
     }
 
-    .empty-row p { font-size: 13px; color: var(--light-gray); }
+    #world-map {
+      height: 440px;
+      border: 1px solid var(--border);
+      border-top: none;
+    }
+
+    /* Pins customizados IDV */
+    .champ-pin {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
+      cursor: pointer;
+    }
+
+    .champ-pin-body {
+      width: 28px;
+      height: 28px;
+      background: #1a1a1a;
+      border: 2.5px solid #c9a84c;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      color: #c9a84c;
+      letter-spacing: 0;
+    }
+
+    .champ-pin-tail {
+      width: 0; height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 9px solid #c9a84c;
+      margin-top: -1px;
+    }
+
+    /* Popup do mapa */
+    .leaflet-popup-content-wrapper {
+      border-radius: 0 !important;
+      border: 1px solid var(--charcoal) !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+    }
+
+    .leaflet-popup-content {
+      margin: 0 !important;
+    }
+
+    .leaflet-popup-tip-container { display: none; }
+
+    .map-popup {
+      padding: 10px 14px;
+      min-width: 140px;
+    }
+
+    .mp-name {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+
+    .mp-city {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      color: #c9a84c;
+      margin-top: 2px;
+    }
+
+    .mp-date {
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      color: #5e5e5e;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid #dcdcdc;
+    }
+
+    /* Scrollbar sutil na lista */
+    .championship-list::-webkit-scrollbar { width: 4px; }
+    .championship-list::-webkit-scrollbar-track { background: var(--bg-alt); }
+    .championship-list::-webkit-scrollbar-thumb { background: var(--border); }
+    .championship-list::-webkit-scrollbar-thumb:hover { background: var(--mid); }
 
     @media (max-width: 768px) {
       .content { padding: 0; }
@@ -309,13 +422,20 @@
     <div class="add-form-box">
       <form action="/championships" method="POST" enctype="multipart/form-data" id="form-add-champ">
         <div class="add-form-row">
+
           <input class="field-input f-name" type="text" name="name"
             placeholder="Nome do campeonato *" required id="add-champ-name" />
 
-          <input class="field-input f-city" type="text" name="city"
-            placeholder="Cidade" id="add-champ-city"
-            oninput="debouncedGeocode(this.value, 'add')"
-            autocomplete="off" />
+          <!-- City autocomplete -->
+          <div class="city-autocomplete">
+            <input class="field-input" type="text" name="city"
+              id="add-champ-city"
+              placeholder="Cidade / País"
+              oninput="onCityInput(this, 'add-city-suggestions', 'add-lat', 'add-lng')"
+              onblur="hideSuggestionsDelayed('add-city-suggestions')"
+              autocomplete="off" />
+            <div class="city-suggestions" id="add-city-suggestions"></div>
+          </div>
 
           <input class="field-input f-date" type="date" name="date" id="add-champ-date" />
 
@@ -323,21 +443,15 @@
             <input type="file" name="photo" accept="image/*" id="add-champ-photo" />
           </div>
 
-          <!-- Campos ocultos para lat/lng -->
           <input type="hidden" name="lat" id="add-lat" />
           <input type="hidden" name="lng" id="add-lng" />
 
           <button type="submit" class="btn-submit" id="btn-add-champ">Adicionar</button>
         </div>
-
-        <!-- Mapa de pré-visualização da cidade -->
-        <div class="add-map-wrap" id="add-map-wrap">
-          <div id="add-city-map"></div>
-        </div>
       </form>
     </div>
 
-    <!-- ── Lista ─────────────────────────────────────────── -->
+    <!-- ── Lista (scrollável) ─────────────────────────────── -->
     <div style="margin-top: 24px;">
       <div class="section-header">
         <span class="section-title">
@@ -347,7 +461,9 @@
       </div>
 
       <div class="championship-list <%= championships.length > 0 ? 'has-items' : '' %>">
+
         <% if (championships.length > 0) { %>
+          <!-- Header sticky -->
           <div class="list-cols">
             <div class="col-ph"></div>
             <div class="col-label">Nome / Cidade</div>
@@ -361,7 +477,7 @@
             <p>Nenhum campeonato cadastrado. Adicione acima para começar.</p>
           </div>
         <% } else { %>
-          <% championships.forEach(function(ch, i) { %>
+          <% championships.forEach(function(ch) { %>
             <div class="champ-row">
 
               <!-- Foto -->
@@ -379,19 +495,13 @@
                 <% } %>
               </div>
 
-              <!-- Info + mapa -->
+              <!-- Info -->
               <div class="cr-info">
-                <div class="cr-info-top">
-                  <div class="cr-name"><%= ch.name %></div>
-                  <% if (ch.city) { %>
-                    <div class="cr-city"><%= ch.city %></div>
-                  <% } else { %>
-                    <div class="cr-city cr-city-empty">Cidade não informada</div>
-                  <% } %>
-                </div>
-                <% if (ch.lat && ch.lng) { %>
-                  <div class="cr-map" id="map-<%= ch.id %>"
-                    data-lat="<%= ch.lat %>" data-lng="<%= ch.lng %>"></div>
+                <div class="cr-name"><%= ch.name %></div>
+                <% if (ch.city) { %>
+                  <div class="cr-city"><%= ch.city %></div>
+                <% } else { %>
+                  <div class="cr-city cr-city-empty">Cidade não informada</div>
                 <% } %>
               </div>
 
@@ -426,65 +536,163 @@
       </div>
     </div>
 
+    <!-- ── Mapa-múndi ─────────────────────────────────────── -->
+    <div class="world-map-wrap">
+      <div class="section-header">
+        <span class="section-title">Mapa de Campeonatos</span>
+        <span style="font-size:10px; color: var(--light-gray); font-weight:500;">
+          <%= championships.filter(c => c.lat && c.lng).length %> localizações marcadas
+        </span>
+      </div>
+      <div id="world-map"></div>
+    </div>
+
   </main>
 </div>
 
 <!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  /* ── Mini mapas nas rows (somente leitura) ─────────── */
-  document.querySelectorAll('.cr-map[data-lat]').forEach(function(el) {
-    const lat = parseFloat(el.dataset.lat);
-    const lng = parseFloat(el.dataset.lng);
-    const m = L.map(el, {
-      zoomControl: false,
-      attributionControl: false,
-      dragging: false,
-      scrollWheelZoom: false,
-      doubleClickZoom: false,
-    }).setView([lat, lng], 10);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(m);
-    L.marker([lat, lng]).addTo(m);
-  });
+  /* ─── Dados dos campeonatos para o mapa ─────────────────── */
+  const CHAMP_DATA = <%- JSON.stringify(
+    championships
+      .filter(c => c.lat && c.lng)
+      .map(c => ({
+        name:  c.name,
+        city:  c.city || '',
+        lat:   c.lat,
+        lng:   c.lng,
+        date:  c.date || null,
+        photo: c.photo || null,
+      }))
+  ) %>;
 
-  /* ── Geocodificação do form de adição ──────────────── */
-  let addMap = null, addMarker = null, geocodeTimer = null;
+  /* ─── Mapa-múndi ─────────────────────────────────────────── */
+  const worldMap = L.map('world-map', {
+    zoomControl: true,
+    minZoom: 2,
+    maxBoundsViscosity: 1.0,
+  }).setView([20, 0], 2);
 
-  function debouncedGeocode(value, prefix) {
-    clearTimeout(geocodeTimer);
-    if (value.length < 3) return;
-    geocodeTimer = setTimeout(function() { geocodeCity(value, prefix); }, 700);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://openstreetmap.org" target="_blank">OpenStreetMap</a>',
+    noWrap: true,
+  }).addTo(worldMap);
+
+  /* Pin IDV customizado — com foto ou inicial */
+  function createChampIcon(ch) {
+    let bodyHtml;
+    if (ch.photo) {
+      bodyHtml = `<img src="${ch.photo}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;display:block;" />`;
+    } else {
+      bodyHtml = ch.name.charAt(0).toUpperCase();
+    }
+    return L.divIcon({
+      className: '',
+      html: `<div class="champ-pin">
+        <div class="champ-pin-body">${bodyHtml}</div>
+        <div class="champ-pin-tail"></div>
+      </div>`,
+      iconSize:    [28, 37],
+      iconAnchor:  [14, 37],
+      popupAnchor: [0, -39],
+    });
   }
 
-  async function geocodeCity(city, prefix) {
+  CHAMP_DATA.forEach(function(ch) {
+    const dateStr  = ch.date
+      ? new Date(ch.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+      : 'Sem data';
+
+    const popup = `<div class="map-popup">
+      <div class="mp-name">${ch.name}</div>
+      ${ch.city ? `<div class="mp-city">${ch.city}</div>` : ''}
+      <div class="mp-date">${dateStr}</div>
+    </div>`;
+
+    L.marker([ch.lat, ch.lng], { icon: createChampIcon(ch) })
+      .addTo(worldMap)
+      .bindPopup(popup, { maxWidth: 220 });
+  });
+
+  /* Se tiver campeonatos, faz o mapa ajustar o bounds */
+  if (CHAMP_DATA.length > 0) {
+    const bounds = L.latLngBounds(CHAMP_DATA.map(c => [c.lat, c.lng]));
+    worldMap.fitBounds(bounds, { padding: [60, 60], maxZoom: 12 });
+  }
+
+  /* ─── City Autocomplete ──────────────────────────────────── */
+  let suggestionTimer = null;
+
+  function onCityInput(input, suggestionsId, latId, lngId) {
+    const q = input.value.trim();
+    clearTimeout(suggestionTimer);
+    if (q.length < 2) {
+      document.getElementById(suggestionsId).style.display = 'none';
+      return;
+    }
+    suggestionTimer = setTimeout(function() {
+      fetchCitySuggestions(q, input, suggestionsId, latId, lngId);
+    }, 400);
+  }
+
+  async function fetchCitySuggestions(q, input, suggestionsId, latId, lngId) {
+    // Tipos de lugar aceitos — apenas cidades/municípios, sem ruas
+    const CITY_TYPES = new Set([
+      'city', 'town', 'village', 'municipality', 'borough',
+      'suburb', 'quarter', 'hamlet', 'locality', 'administrative',
+    ]);
+
     try {
       const url = 'https://nominatim.openstreetmap.org/search?q='
-        + encodeURIComponent(city) + '&format=json&limit=1';
+        + encodeURIComponent(q)
+        + '&format=json&limit=10&addressdetails=1';
       const res  = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
-      const data = await res.json();
-      if (!data.length) return;
+      const all  = await res.json();
 
-      const lat = parseFloat(data[0].lat);
-      const lng = parseFloat(data[0].lon);
+      // Filtra só places (cidades, vilas, municípios) — remove ruas, edifícios, etc.
+      const data = all.filter(r =>
+        r.class === 'place' && CITY_TYPES.has(r.type)
+        || r.class === 'boundary' && r.type === 'administrative'
+      ).slice(0, 6);
 
-      document.getElementById(prefix + '-lat').value = lat;
-      document.getElementById(prefix + '-lng').value = lng;
+      const container = document.getElementById(suggestionsId);
 
-      const wrap = document.getElementById(prefix + '-map-wrap');
-      wrap.style.display = 'block';
-
-      if (!addMap) {
-        addMap = L.map('add-city-map').setView([lat, lng], 10);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>'
-        }).addTo(addMap);
-        addMarker = L.marker([lat, lng]).addTo(addMap);
-      } else {
-        addMap.setView([lat, lng], 10);
-        addMarker.setLatLng([lat, lng]);
+      if (!data.length) {
+        container.innerHTML = '<div class="city-suggestions-empty">Nenhuma cidade encontrada</div>';
+        container.style.display = 'block';
+        return;
       }
-      setTimeout(function() { addMap.invalidateSize(); }, 100);
+
+      container.innerHTML = data.map(function(r) {
+        const parts = r.display_name.split(',');
+        const city  = parts[0].trim();
+        const rest  = parts.slice(1, 3).join(',').trim();
+        const lat   = r.lat;
+        const lon   = r.lon;
+        return `<div class="city-suggestion-item"
+          onmousedown="selectCity(event, '${city.replace(/'/g, "\\'")}', '${r.display_name.replace(/'/g, "\\'")}', ${lat}, ${lon}, '${input.id}', '${suggestionsId}', '${latId}', '${lngId}')">
+          <strong>${city}</strong>${rest ? ' — ' + rest : ''}
+        </div>`;
+      }).join('');
+
+      container.style.display = 'block';
     } catch(e) {}
+  }
+
+  function selectCity(e, city, fullName, lat, lng, inputId, suggestionsId, latId, lngId) {
+    e.preventDefault();
+    document.getElementById(inputId).value = city;
+    document.getElementById(latId).value   = lat;
+    document.getElementById(lngId).value   = lng;
+    document.getElementById(suggestionsId).style.display = 'none';
+  }
+
+  function hideSuggestionsDelayed(suggestionsId) {
+    setTimeout(function() {
+      const el = document.getElementById(suggestionsId);
+      if (el) el.style.display = 'none';
+    }, 200);
   }
 </script>
 
